@@ -22,8 +22,9 @@ The current `initramfs/init` deliberately stops at a rescue shell unless an expl
 
 - Establish a root filesystem and a durable iDroid data location.
 - Build/stage `fwprep` and prepare firmware using the upstream iDroid flow.
-- Run `ikernel` from the native Linux userspace.
-- Validate launchd and core services before adding phone hardware integration.
+- Build `host/fb-panel.c` and stage it beside `ikernel`.
+- Run `ikernel --panel-port 27042 --panel 1080x2340@386 /sbin/launchd`; the Linux panel helper connects to its localhost panel link and writes frames to fbdev.
+- Validate launchd, frame output and touch input before adding audio and GPU integration.
 
 Storage decryption is a gate: an ordinary Android FBE userdata partition is not made readable by enabling `CONFIG_FS_ENCRYPTION` alone.
 
@@ -36,7 +37,7 @@ Bring up in this order:
 3. power, thermal and battery reporting;
 4. sensors, camera and radios where their firmware/services can run without Android.
 
-For graphics, decouple iDroid's Metal/Vulkan renderer from its Android `AHardwareBuffer` presentation layer. UMI's public vendor defconfig enables Qualcomm KGSL but disables DRM MSM, so first determine the available framebuffer/MDSS interfaces.
+The initial display adapter uses fbdev only. For hardware composition, decouple iDroid's Metal/Vulkan renderer from its Android `AHardwareBuffer` presentation layer. UMI's public vendor defconfig enables Qualcomm KGSL but disables DRM MSM, so first determine the available framebuffer/MDSS interfaces.
 
 ## Stage 4 — Boot integration
 
