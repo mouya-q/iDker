@@ -22,3 +22,26 @@ jobs:
           shellcheck -x scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
       - name: Compile framebuffer adapter
         run: cc -std=c11 -Wall -Wextra -Werror -O2 -fsyntax-only host/fb-panel.c
+
+  native-linux-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 Linux toolchain
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+      - name: Fetch pinned iDroid source
+        run: |
+          . device/umi/sources.env
+          mkdir -p work/iDroid
+          git -C work/iDroid init
+          git -C work/iDroid remote add origin "$IDROID_REPO"
+          git -C work/iDroid fetch --depth=1 origin "$IDROID_COMMIT"
+          git -C work/iDroid checkout --detach FETCH_HEAD
+      - name: Build ikernel for AArch64 Linux
+        run: IDROID_SRC="$PWD/work/iDroid" ./scripts/build-ikernel.sh
+      - name: Cross-compile fbdev/evdev panel adapter
+        run: CC=aarch64-linux-gnu-gcc ./scripts/build-fb-panel.sh
+      - name: Verify binaries
+        run: |
+          file out/ikernel-linux/ikernel
+          file out/fb-panel/idker-fb-panel
