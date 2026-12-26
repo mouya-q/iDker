@@ -1,0 +1,50 @@
+# Bring-up plan
+
+## Stage 0 — Source and toolchain validation
+
+- Fetch the pinned Xiaomi UMI kernel and iDroid revisions.
+- Build the vendor `umi_user_defconfig` plus `device/umi/idker.fragment`.
+- Build upstream `ikernel` for AArch64 Linux (not Android/Bionic).
+- Run the target probe and save its output.
+
+Exit criteria: the kernel build completes; the generated `ikernel` is an AArch64 Linux executable; the target reports LSE and an acceptable kernel/PAC combination.
+
+## Stage 1 — Linux initramfs console
+
+- Build a minimal initramfs containing a known BusyBox and the iDker `/init`.
+- Boot only through a temporary, non-flashing boot path after the full boot image contract has been verified.
+- Confirm serial/USB diagnostics, procfs, sysfs, devtmpfs and input enumeration.
+- Keep the Android boot and recovery images unchanged.
+
+The current `initramfs/init` deliberately stops at a rescue shell unless an explicit `idker.root=` device is passed and that root contains `/sbin/idker-init`. It does not start Android or launch iDroid yet.
+
+## Stage 2 — Native Linux root and iDroid services
+
+- Establish a root filesystem and a durable iDroid data location.
+- Build/stage `fwprep` and prepare firmware using the upstream iDroid flow.
+- Run `ikernel` from the native Linux userspace.
+- Validate launchd and core services before adding phone hardware integration.
+
+Storage decryption is a gate: an ordinary Android FBE userdata partition is not made readable by enabling `CONFIG_FS_ENCRYPTION` alone.
+
+## Stage 3 — Phone I/O
+
+Bring up in this order:
+
+1. display scanout and touch input;
+2. basic audio output;
+3. power, thermal and battery reporting;
+4. sensors, camera and radios where their firmware/services can run without Android.
+
+For graphics, decouple iDroid's Metal/Vulkan renderer from its Android `AHardwareBuffer` presentation layer. UMI's public vendor defconfig enables Qualcomm KGSL but disables DRM MSM, so first determine the available framebuffer/MDSS interfaces.
+
+## Stage 4 — Boot integration
+
+Only after Stage 1–3 work:
+
+- inspect the current phone's boot image header, ramdisk layout, DTB/DTBO chain, vendor modules, firmware dependencies and AVB state;
+- generate a test image that preserves the original partition layout;
+- verify a documented recovery route and a known-good boot image;
+- use a temporary boot method where the device/bootloader supports it.
+
+No current iDker script flashes or modifies device partitions. Do not add automatic flashing to CI.
