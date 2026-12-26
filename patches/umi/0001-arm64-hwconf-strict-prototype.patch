@@ -1,5 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] arm64: hwconf: use a strict function prototype
+SPDX-License-Identifier: GPL-2.0-only
 
 GCC with -Werror=strict-prototypes rejects the old-style empty parameter
 list. The function takes no arguments; make that explicit.
