@@ -53,28 +53,29 @@ Build the UMI kernel:
 CROSS_COMPILE=aarch64-linux-gnu- ./scripts/build-kernel.sh
 ```
 
-Build the native Linux host components:
+Build the native Linux host components. `fwprep` is cross-compiled for the phone's AArch64 Linux userspace:
 
 ```sh
 ./scripts/build-ikernel.sh
 ./scripts/build-fb-panel.sh
-./scripts/build-fwprep.sh
+CC=aarch64-linux-gnu-gcc ./scripts/build-fwprep.sh
+CROSS_COMPILE=aarch64-linux-gnu- ./scripts/build-kernel.sh
 ```
 
-Prepare the guest root from a matching, user-supplied iPhone14,7 IPSW (the upstream iDroid profile currently defaults to this model):
-
-```sh
-./scripts/install-ios-root.sh "$HOME/Downloads/iPhone14,7.ipsw"
-```
-
-This runs upstream `fwprep install`, which extracts the System/OS cryptex, patches the shared cache, creates the IOKit registry and initial Data volume under `out/linux-root/var/lib/idroid/root`. The IPSW is not included. At least 40 GiB free is required by the helper; 50 GiB is the safer target.
-
-Stage the host binaries into the Linux rootfs staging directory and build the current rescue initramfs:
+Stage the host binaries and target-side IPSW installer into the Linux rootfs staging tree:
 
 ```sh
 ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
 BUSYBOX=/path/to/busybox ./scripts/build-initramfs.sh
 ```
+
+The output is not yet a complete bootable Linux distribution. After a minimal AArch64 Linux rootfs is assembled and the phone has booted into it, place a matching iPhone14,7 IPSW on the phone and run:
+
+```sh
+sudo /usr/local/sbin/idker-install-ios-root /path/to/iPhone14,7.ipsw
+```
+
+This target-side helper runs upstream `fwprep install` using the AArch64 `ikernel` and `fwprep` binaries already staged in `/usr/local/bin`. It extracts the System/OS cryptex, patches the shared cache, creates the IOKit registry and initial Data volume under `/var/lib/idroid/root`. The IPSW is not included. At least 40 GiB free is required; 50 GiB is the safer target. The helper refuses to overwrite an existing guest root.
 
 The native PID 1 launcher runs upstream `fwprep data` before every iDroid boot, then starts `ikernel` and the Linux panel client. The current initramfs is a rescue console and root-switch prototype; `out/linux-root` is still a staging tree, not yet a complete bootable Linux distribution.
 
