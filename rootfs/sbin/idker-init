@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+
+if [ -r /etc/idker.conf ]; then
+  # shellcheck disable=SC1091
+  . /etc/idker.conf
+fi
+
+IKERNEL="${IKERNEL:-/usr/local/bin/ikernel}"
+FWPREP="${FWPREP:-/usr/local/bin/fwprep}"
+FB_PANEL="${FB_PANEL:-/usr/local/bin/idker-fb-panel}"
+IDROID_ROOT="${IDROID_ROOT:-/var/lib/idroid/root}"
+PANEL_PORT="${IDKER_PANEL_PORT:-27042}"
+PANEL_GEOMETRY="${IDKER_PANEL_GEOMETRY:-1080x2340@386}"
+IDKER_FBDEV="${IDKER_FBDEV:-}"
+IDKER_TOUCHDEV="${IDKER_TOUCHDEV:-}"
+export IDKER_FBDEV IDKER_TOUCHDEV
+PANEL_PID=
+
+for binary in "$IKERNEL" "$FWPREP"; do
+  if [ ! -x "$binary" ]; then
+    echo "[iDker] missing native Linux executable: $binary" >&2
+    exec /bin/sh
+  fi
+done
+
+if [ ! -x "$IDROID_ROOT/sbin/launchd" ] ||
+   [ ! -f "$IDROID_ROOT/.system-volume" ] ||
+   [ ! -f "$IDROID_ROOT/private/var/.data-volume" ] ||
+   [ ! -f "$IDROID_ROOT/System/Library/Caches/idroid/registry.bin" ]; then
+  echo "[iDker] iDroid root is incomplete at $IDROID_ROOT" >&2
+  echo "[iDker] prepare it with scripts/install-ios-root.sh and the matching IPSW" >&2
+  exec /bin/sh
+fi
+
+echo "[iDker] preparing the Data volume and launchd jobs"
+if ! "$FWPREP" data -root "$IDROID_ROOT" -ikernel "$IKERNEL"; then
+  echo "[iDker] fwprep data failed; refusing to start launchd with an unprepared Data volume" >&2
+  exec /bin/sh
+fi
+
+if [ -x "$FB_PANEL" ]; then
+  echo "[iDker] starting Linux framebuffer panel adapter"
+  "$FB_PANEL" --port "$PANEL_PORT" >/var/log/idker-fb-panel.log 2>&1 &
+  PANEL_PID=$!
+else
+  echo "[iDker] framebuffer adapter missing; starting iDroid headless" >&2
+  PANEL_PORT=0
+fi
+
+echo "[iDker] starting iDroid launchd (panel=$PANEL_PORT, geometry=$PANEL_GEOMETRY)"
+"$IKERNEL" --root "$IDROID_ROOT" --panel-port "$PANEL_PORT" \
+  --panel "$PANEL_GEOMETRY" /sbin/launchd &
+IKERNEL_PID=$!
+
+set +e
+wait "$IKERNEL_PID"
+STATUS=$?
+set -e
+
+if [ -n "$PANEL_PID" ]; then
+  kill "$PANEL_PID" 2>/dev/null
+  wait "$PANEL_PID" 2>/dev/null
+fi
+
+exit "$STATUS"

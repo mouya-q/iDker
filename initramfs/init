@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /dev/pts /proc /sys /run /newroot
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devpts devpts /dev/pts 2>/dev/null || true
+
+[ -c /dev/console ] && exec </dev/console >/dev/console 2>&1
+
+ROOT_DEV=
+ROOT_FS=auto
+# shellcheck disable=SC2046
+set -- $(cat /proc/cmdline 2>/dev/null || true)
+for arg do
+  case "$arg" in
+    idker.root=*) ROOT_DEV=${arg#idker.root=};;
+    idker.rootfstype=*) ROOT_FS=${arg#idker.rootfstype=};;
+  esac
+done
+
+echo "[iDker] initramfs ready"
+echo "[iDker] kernel: $(uname -r)"
+
+if [ -n "$ROOT_DEV" ]; then
+  echo "[iDker] mounting root device $ROOT_DEV ($ROOT_FS)"
+  mounted=0
+  if [ "$ROOT_FS" = auto ]; then
+    for fs in ext4 f2fs; do
+      if mount -t "$fs" -o rw "$ROOT_DEV" /newroot; then
+        mounted=1
+        break
+      fi
+    done
+  elif mount -t "$ROOT_FS" -o rw "$ROOT_DEV" /newroot; then
+    mounted=1
+  fi
+  if [ "$mounted" -eq 1 ]; then
+    if [ -x /newroot/sbin/idker-init ]; then
+      echo "[iDker] switching to Linux userspace"
+      exec switch_root /newroot /sbin/idker-init
+    fi
+    echo "[iDker] /sbin/idker-init missing in root filesystem"
+    umount /newroot 2>/dev/null || true
+  else
+    echo "[iDker] root mount failed"
+  fi
+else
+  echo "[iDker] no idker.root= parameter; entering rescue shell"
+fi
+
+echo "[iDker] rescue shell; Android userspace has not been started"
+exec /bin/sh

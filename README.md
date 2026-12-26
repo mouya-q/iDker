@@ -14,24 +14,28 @@ The target is a phone that boots a minimal Linux userspace and starts iDroid dir
 | Kernel ref | `umi-q-oss` |
 | Kernel version | Linux 4.19.81 |
 | Defconfig | `vendor/umi_user_defconfig` |
-| iDroid source | [tiann/iDroid](https://github.com/tiann/iDroid) |
+| iDroid source | [tiann/iDroid](https://github.com/tiann/iDroid), pinned to `1a7bdada` |
 
 Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetched at build time; it is not copied into this repository.
 
 ## Status
 
-This repository is at bring-up stage. The first milestone is reproducible source checkout, kernel configuration/build, and target capability inspection. A successful kernel build is **not** a bootable phone image.
+This repository is at bring-up stage. The native Linux `ikernel` and fbdev/evdev panel client have passed AArch64 cross-build CI. `fwprep` is now built for Linux/AArch64; IPSW preparation is designed to run on the UMI after the standalone Linux rootfs boots. The UMI kernel has not yet been built or boot-tested on the phone; a successful kernel build alone would not be a bootable phone image.
 
-The Android vendor stack currently supplies important services and hardware interfaces. Removing Android userspace requires separate work for storage decryption, display/presentation, input, audio, power management and firmware loading. These are tracked as explicit integration tasks rather than assumed to work.
+The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
 
 ## Quick start
 
-On Ubuntu/Debian, install the build tools and an AArch64 cross toolchain:
+On Ubuntu/Debian, install the build tools and an AArch64 cross toolchain. The firmware-preparation tool uses CGO and must link against the AArch64 zlib library:
 
 ```sh
+sudo dpkg --add-architecture arm64
+sudo apt update
 sudo apt install git make bc bison flex libssl-dev libelf-dev \
-  device-tree-compiler cpio gzip python3 rsync cmake ninja-build \
-  gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+  libncurses-dev device-tree-compiler cpio gzip python3 rsync \
+  cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+  build-essential patch zlib1g-dev:arm64
+# Install Go 1.26.0 or newer for the upstream fwprep tool.
 ```
 
 Fetch the pinned sources:
@@ -52,13 +56,36 @@ Build the UMI kernel:
 CROSS_COMPILE=aarch64-linux-gnu- ./scripts/build-kernel.sh
 ```
 
-Build iDroid's Linux `ikernel` host:
+Build the native Linux host components. `fwprep` is cross-compiled for the phone's AArch64 Linux userspace:
 
 ```sh
 ./scripts/build-ikernel.sh
+./scripts/build-fb-panel.sh
+CC=aarch64-linux-gnu-gcc ./scripts/build-fwprep.sh
 ```
 
-Build outputs are written under `out/`; downloaded source trees are kept under `work/`. Neither script flashes a device.
+Stage the host binaries and target-side IPSW installer into the Linux rootfs staging tree:
+
+```sh
+ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
+BUSYBOX=/path/to/busybox-arm64-static ./scripts/build-initramfs.sh
+```
+
+The initramfs packager requires a **statically linked AArch64 BusyBox**. Its configuration must include `sh`, `cat`, `mkdir`, `sleep`, `mount`, `umount`, `uname` and `switch_root`; verify these with `busybox --list` on an AArch64 target, not on the x86 build host.
+
+The output is not yet a complete bootable Linux distribution. After a minimal AArch64 Linux rootfs is assembled and the phone has booted into it, place a matching iPhone14,7 IPSW on the phone and run:
+
+```sh
+sudo /usr/local/sbin/idker-install-ios-root /path/to/iPhone14,7.ipsw
+```
+
+This target-side helper runs upstream `fwprep install` using the AArch64 `ikernel` and `fwprep` binaries already staged in `/usr/local/bin`. It extracts the System/OS cryptex, patches the shared cache, creates the IOKit registry and initial Data volume under `/var/lib/idroid/root`. The IPSW is not included. At least 40 GiB free is required; 50 GiB is the safer target. The helper refuses to overwrite an existing guest root.
+
+The native PID 1 launcher runs upstream `fwprep data` before every iDroid boot, then starts `ikernel` and the Linux panel client. The current initramfs is a rescue console and root-switch prototype; `out/linux-root` is still a staging tree, not yet a complete bootable Linux distribution.
+
+The first display backend consumes iDroid's existing localhost panel stream and writes RGBA frames into a Linux fbdev node. Edit `/etc/idker.conf` in the staged Linux rootfs to set `IDKER_FBDEV=/dev/fb0` and the verified `IDKER_TOUCHDEV=/dev/input/eventX` when automatic/default paths are not suitable. It supports common 16-bit and 32-bit fbdev modes and up to 16 multitouch slots. The default iOS display geometry is `1080x2340@386`, configurable with `IDKER_PANEL_GEOMETRY`.
+
+This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It requires a framebuffer accessible in the standalone Linux environment. The GPU renderer still needs to be separated from Android's `AHardwareBuffer`/SurfaceFlinger layer. Build outputs are written under `out/`; downloaded source trees are kept under `work/`. No script flashes a device.
 
 ## Safety
 
@@ -74,4 +101,4 @@ See [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup
 
 ## Licensing
 
-iDker's original integration code is GPL-3.0-or-later. The Linux kernel source remains under its own GPL-2.0 license. iDroid and its components retain their upstream licenses; source code is fetched at pinned revisions rather than copied into this repository.
+iDker's original integration code is GPL-3.0-only. The Linux kernel source remains under its own GPL-2.0 license. iDroid and its components retain their upstream licenses; source code is fetched at pinned revisions rather than copied into this repository.

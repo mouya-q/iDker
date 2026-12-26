@@ -1,0 +1,13 @@
+/work/
+/out/
+/.cache/
+*.img
+*.cpio
+*.cpio.gz
+*.dtb
+*.dtbo
+*.ko
+*.o
+*.a
+*.so
+*.log

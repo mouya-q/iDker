@@ -1,0 +1,77 @@
+name: iDker checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Check shell syntax
+        run: |
+          for script in scripts/*.sh; do bash -n "$script"; done
+          sh -n scripts/check-runtime.sh
+          sh -n initramfs/init
+          sh -n rootfs/sbin/idker-init
+      - name: Lint shell scripts
+        run: |
+          shellcheck -x scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
+          bash -n scripts/install-ios-root.sh
+      - name: Compile framebuffer adapter
+        run: cc -std=c11 -Wall -Wextra -Werror -O2 -fsyntax-only host/fb-panel.c
+
+  native-linux-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 Linux toolchain
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu build-essential zlib1g-dev:arm64
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+      - name: Fetch pinned iDroid source
+        run: |
+          . device/umi/sources.env
+          mkdir -p work/iDroid
+          git -C work/iDroid init
+          git -C work/iDroid remote add origin "$IDROID_REPO"
+          git -C work/iDroid fetch --depth=1 origin "$IDROID_COMMIT"
+          git -C work/iDroid checkout --detach FETCH_HEAD
+      - name: Build ikernel for AArch64 Linux
+        run: IDROID_SRC="$PWD/work/iDroid" ./scripts/build-ikernel.sh
+      - name: Cross-compile fbdev/evdev panel adapter
+        run: CC=aarch64-linux-gnu-gcc ./scripts/build-fb-panel.sh
+      - name: Build native host fwprep
+        run: IDROID_SRC="$PWD/work/iDroid" CC=aarch64-linux-gnu-gcc bash ./scripts/build-fwprep.sh
+      - name: Verify binaries
+        run: |
+          file out/ikernel-linux/ikernel
+          file out/fb-panel/idker-fb-panel
+          file out/fwprep/fwprep
+
+  umi-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kernel build dependencies
+        run: sudo apt-get update && sudo apt-get install -y bc bison flex libssl-dev libelf-dev libncurses-dev device-tree-compiler python3 dwarves patch gcc-aarch64-linux-gnu
+      - name: Fetch pinned Xiaomi UMI kernel
+        run: |
+          . device/umi/sources.env
+          mkdir -p work/kernel-umi
+          git -C work/kernel-umi init
+          git -C work/kernel-umi remote add origin "$KERNEL_REPO"
+          git -C work/kernel-umi fetch --depth=1 origin "$KERNEL_COMMIT"
+          git -C work/kernel-umi checkout --detach FETCH_HEAD
+      - name: Build Xiaomi Mi 10 kernel
+        run: CROSS_COMPILE=aarch64-linux-gnu- JOBS=2 ./scripts/build-kernel.sh
+      - name: Verify kernel image
+        run: file out/kernel-umi/arch/arm64/boot/Image.gz-dtb
