@@ -1,0 +1,460 @@
+package org.idker.manager.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.PhoneIphone
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.idker.manager.data.DeviceProbe
+import org.idker.manager.data.DeviceSnapshot
+
+private data class ManagerTab(val title: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    ManagerTab("设备", Icons.Outlined.Devices),
+    ManagerTab("iOS", Icons.Outlined.PhoneIphone),
+    ManagerTab("维护", Icons.Outlined.Build)
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManagerApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var snapshot by remember { mutableStateOf<DeviceSnapshot?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun refresh() {
+        loading = true
+        error = null
+        scope.launch {
+            try {
+                snapshot = withContext(Dispatchers.IO) {
+                    DeviceProbe(context.applicationContext).collect()
+                }
+            } catch (failure: Exception) {
+                error = failure.message ?: "设备探测失败"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { refresh() }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("iDker", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "ANDROID / IOS BOOT MANAGER",
+                            fontSize = 9.sp,
+                            letterSpacing = 1.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                actions = {
+                    Button(onClick = { refresh() }, enabled = !loading) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text("刷新", modifier = Modifier.padding(start = 6.dp))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                tabs.forEachIndexed { index, tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = { Icon(tab.icon, contentDescription = tab.title) },
+                        label = { Text(tab.title) }
+                    )
+                }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { insets ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(insets)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            when (selectedTab) {
+                0 -> DevicePage(snapshot, loading, error)
+                1 -> BootPage(snapshot)
+                else -> MaintenancePage(snapshot, loading, error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DevicePage(data: DeviceSnapshot?, loading: Boolean, error: String?) {
+    Eyebrow("DEVICE OVERVIEW")
+    if (loading && data == null) {
+        LoadingPanel()
+        return
+    }
+    if (error != null && data == null) {
+        InfoPanel("探测失败", error)
+        return
+    }
+    val device = data ?: return
+
+    Card(
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text(
+                (device.manufacturer + " " + device.model).trim().ifBlank { "未知设备" },
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                "CODENAME  " + device.deviceCodename.ifBlank { "unknown" },
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 11.sp,
+                letterSpacing = 1.2.sp
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            KeyValue("平台 / 板级", device.product + " · " + device.board)
+            KeyValue("Android", device.androidVersion + " (API " + device.sdkInt + ")")
+            KeyValue("Linux 内核", device.kernelRelease.ifBlank { "unknown" })
+            KeyValue("ABI", device.supportedAbis.joinToString().ifBlank { "unknown" })
+        }
+    }
+
+    Eyebrow("RUNTIME CAPABILITIES")
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MetricCard(
+            modifier = Modifier.weight(1f),
+            title = "内存",
+            value = device.totalMemoryMiB?.let { String.format("%.1f GB", it / 1024.0) } ?: "—",
+            detail = "MemTotal"
+        )
+        MetricCard(
+            modifier = Modifier.weight(1f),
+            title = "可用空间",
+            value = device.freeStorageGiB?.let { String.format("%.1f GB", it) } ?: "—",
+            detail = "Android data"
+        )
+    }
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CapabilityRow("ARM64", device.supportedAbis.any { it == "arm64-v8a" }, "64-bit ABI")
+            CapabilityRow("LSE Atomics", device.hasLseAtomics, "CPU Features")
+            CapabilityRow(
+                "Pointer Authentication",
+                !device.reportsPac,
+                if (device.reportsPac) "检测到 PAC 标记" else "未报告 PAC 标记"
+            )
+            CapabilityRow(
+                "su 文件",
+                device.hasSuBinary,
+                if (device.hasSuBinary) "检测到 su 路径，不代表已获授权" else "未在常见路径发现"
+            )
+        }
+    }
+
+    Eyebrow("DEVICE NODES")
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 7.dp)) {
+            device.nodes.forEachIndexed { index, node ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusDot(node.present)
+                    Text(
+                        node.path,
+                        modifier = Modifier.weight(1f).padding(start = 10.dp),
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        if (node.present) "FOUND" else "—",
+                        color = if (node.present) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp
+                    )
+                }
+                if (index != device.nodes.lastIndex) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+                }
+            }
+        }
+    }
+
+    device.warnings.forEach { InfoPanel("需要注意", it) }
+}
+
+@Composable
+private fun BootPage(device: DeviceSnapshot?) {
+    Eyebrow("BOOT TARGET")
+    Card(
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusDot(false)
+                Text(
+                    "独立 iOS 启动",
+                    modifier = Modifier.padding(start = 9.dp),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.weight(1f))
+                Text("NOT READY", color = MaterialTheme.colorScheme.tertiary, fontSize = 10.sp)
+            }
+            Text(
+                "尚未验证 Android → iDker Linux，以及 iDker → Android 的完整双向启动链。",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 20.sp
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            KeyValue("设备 Profile", device?.profileId ?: "未匹配")
+            KeyValue("验证级别", device?.profileStatus ?: "unknown")
+            KeyValue("Kexec 后端", "未验证")
+            KeyValue("Bootloader 后端", "未验证")
+            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+                Text("重启进入 iOS")
+            }
+            Text(
+                "当前版本不会修改 boot、init_boot、vendor_boot、vbmeta 或 userdata。启动控制将在回退路径验证后开放。",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+                lineHeight = 17.sp
+            )
+        }
+    }
+
+    Eyebrow("RUNTIME MODES")
+    InfoPanel(
+        "Android-hosted",
+        "Android 保持运行，由 Android 进程提供显示和硬件桥接。这与独立双启动不是同一种运行方式。"
+    )
+    InfoPanel(
+        "Standalone Linux",
+        "目标路径：Boot Controller → Linux Kernel + initramfs → iDroid ikernel → iOS 用户空间。需要逐机型适配内核、设备树和启动回退方案。"
+    )
+}
+
+@Composable
+private fun MaintenancePage(data: DeviceSnapshot?, loading: Boolean, error: String?) {
+    Eyebrow("PROFILE & DIAGNOSTICS")
+    if (loading && data == null) {
+        LoadingPanel()
+        return
+    }
+    if (error != null && data == null) {
+        InfoPanel("探测失败", error)
+        return
+    }
+    val device = data ?: return
+    InfoPanel(
+        "设备 Profile",
+        device.profileId ?: "没有匹配 Profile。可以继续只读探测，但不会开放设备专用启动操作。"
+    )
+    ValueCard("验证级别", device.profileStatus)
+    ValueCard("设备指纹", device.manufacturer + " / " + device.deviceCodename + " / " + device.board)
+    ValueCard("CPU 特性", device.cpuFeatures.sorted().joinToString().ifBlank { "不可读取" })
+    ValueCard("Android ABI", device.supportedAbis.joinToString().ifBlank { "unknown" })
+    InfoPanel(
+        "Root 状态",
+        "此版本只检查常见路径是否存在 su 文件，不会申请 Root 授权，也不会将文件存在误判为已获得 Root 权限。"
+    )
+    InfoPanel(
+        "数据安全",
+        "此版本只读取系统信息。尚未实现内核修补、镜像写入、分区切换或重启操作。"
+    )
+}
+
+@Composable
+private fun Eyebrow(text: String) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 10.sp,
+        letterSpacing = 1.7.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+@Composable
+private fun KeyValue(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Text(
+            value,
+            modifier = Modifier.padding(start = 12.dp),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ValueCard(label: String, value: String) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(value, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(modifier: Modifier, title: String, value: String, detail: String) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(value, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun CapabilityRow(title: String, available: Boolean, detail: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StatusDot(available)
+        Column(
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+        }
+        Text(
+            if (available) "YES" else "NO / UNKNOWN",
+            color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 9.sp
+        )
+    }
+}
+
+@Composable
+private fun StatusDot(active: Boolean) {
+    val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    Spacer(Modifier.size(8.dp).background(color, CircleShape))
+}
+
+@Composable
+private fun InfoPanel(title: String, body: String) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+        )
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(
+                body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingPanel() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            Text("正在读取设备信息…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        }
+    }
+}
