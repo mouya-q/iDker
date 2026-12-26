@@ -20,3 +20,5 @@ jobs:
       - name: Lint shell scripts
         run: |
           shellcheck scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
+      - name: Compile framebuffer adapter
+        run: cc -std=c11 -Wall -Wextra -Werror -O2 -fsyntax-only host/fb-panel.c
