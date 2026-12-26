@@ -19,6 +19,12 @@ mkdir -p "$STAGE"/{bin,sbin,dev,proc,sys,run,newroot}
 install -m 0755 "$BUSYBOX" "$STAGE/bin/busybox"
 install -m 0755 "$ROOT/initramfs/init" "$STAGE/init"
 
+for applet in sh cat mkdir sleep mount umount switch_root; do
+  if ! "$BUSYBOX" --list | grep -qx "$applet"; then
+    printf 'BusyBox is missing required applet: %s\n' "$applet" >&2
+    exit 1
+  fi
+done
 for applet in sh cat mkdir sleep mount umount; do
   ln -sf busybox "$STAGE/bin/$applet"
 done
