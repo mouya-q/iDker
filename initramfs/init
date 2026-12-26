@@ -25,7 +25,18 @@ echo "[iDker] kernel: $(uname -r)"
 
 if [ -n "$ROOT_DEV" ]; then
   echo "[iDker] mounting root device $ROOT_DEV ($ROOT_FS)"
-  if mount -t "$ROOT_FS" -o rw "$ROOT_DEV" /newroot; then
+  mounted=0
+  if [ "$ROOT_FS" = auto ]; then
+    for fs in ext4 f2fs; do
+      if mount -t "$fs" -o rw "$ROOT_DEV" /newroot; then
+        mounted=1
+        break
+      fi
+    done
+  elif mount -t "$ROOT_FS" -o rw "$ROOT_DEV" /newroot; then
+    mounted=1
+  fi
+  if [ "$mounted" -eq 1 ]; then
     if [ -x /newroot/sbin/idker-init ]; then
       echo "[iDker] switching to Linux userspace"
       exec switch_root /newroot /sbin/idker-init
