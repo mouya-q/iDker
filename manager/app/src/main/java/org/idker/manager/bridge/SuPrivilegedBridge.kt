@@ -76,7 +76,7 @@ class SuPrivilegedBridge : PrivilegedBridge {
                 profileId = null,
                 bootHeaderVersion = null,
                 ramdiskPartition = null,
-                avbState = report.value("verified_boot_state").ifBlank { null },
+                avbState = report.value("verified_boot_state").takeIf { it.isNotBlank() },
                 stockBackupVerified = false,
                 diagnostic = "Read-only partition links observed: $knownPartitions. Boot header, image contents, AVB chain and stock backup have not been inspected."
             )
