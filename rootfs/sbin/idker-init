@@ -3,19 +3,32 @@
 set -eu
 
 IKERNEL="${IKERNEL:-/usr/local/bin/ikernel}"
+FWPREP="${FWPREP:-/usr/local/bin/fwprep}"
 FB_PANEL="${FB_PANEL:-/usr/local/bin/idker-fb-panel}"
 IDROID_ROOT="${IDROID_ROOT:-/var/lib/idroid/root}"
 PANEL_PORT="${IDKER_PANEL_PORT:-27042}"
 PANEL_GEOMETRY="${IDKER_PANEL_GEOMETRY:-1080x2340@386}"
 PANEL_PID=
 
-if [ ! -x "$IKERNEL" ]; then
-  echo "[iDker] missing native Linux ikernel: $IKERNEL" >&2
+for binary in "$IKERNEL" "$FWPREP"; do
+  if [ ! -x "$binary" ]; then
+    echo "[iDker] missing native Linux executable: $binary" >&2
+    exec /bin/sh
+  fi
+done
+
+if [ ! -x "$IDROID_ROOT/sbin/launchd" ] ||
+   [ ! -f "$IDROID_ROOT/.system-volume" ] ||
+   [ ! -f "$IDROID_ROOT/private/var/.data-volume" ] ||
+   [ ! -f "$IDROID_ROOT/System/Library/Caches/idroid/registry.bin" ]; then
+  echo "[iDker] iDroid root is incomplete at $IDROID_ROOT" >&2
+  echo "[iDker] prepare it with scripts/install-ios-root.sh and the matching IPSW" >&2
   exec /bin/sh
 fi
 
-if [ ! -f "$IDROID_ROOT/.system-volume" ] || [ ! -f "$IDROID_ROOT/private/var/.data-volume" ]; then
-  echo "[iDker] iDroid guest volumes are not prepared at $IDROID_ROOT" >&2
+echo "[iDker] preparing the Data volume and launchd jobs"
+if ! "$FWPREP" data -root "$IDROID_ROOT" -ikernel "$IKERNEL"; then
+  echo "[iDker] fwprep data failed; refusing to start launchd with an unprepared Data volume" >&2
   exec /bin/sh
 fi
 
