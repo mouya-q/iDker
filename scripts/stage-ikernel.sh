@@ -26,7 +26,7 @@ install -D -m 0755 "$IKERNEL_OUT/ikernel" "$ROOTFS_DIR/usr/local/bin/ikernel"
 install -D -m 0755 "$FWPREP_OUT/fwprep" "$ROOTFS_DIR/usr/local/bin/fwprep"
 install -D -m 0755 "$FB_PANEL_OUT/idker-fb-panel" "$ROOTFS_DIR/usr/local/bin/idker-fb-panel"
 install -D -m 0755 "$ROOT/rootfs/sbin/idker-init" "$ROOTFS_DIR/sbin/idker-init"
-mkdir -p "$ROOTFS_DIR/var/log"
+mkdir -p "$ROOTFS_DIR/var/log" "$ROOTFS_DIR/var/lib/idroid/root"
 mkdir -p "$ROOTFS_DIR/var/lib/idroid/root"
 
 printf 'Staged ikernel and PID 1 launcher into %s\n' "$ROOTFS_DIR"
