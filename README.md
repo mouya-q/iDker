@@ -52,15 +52,18 @@ Build the UMI kernel:
 CROSS_COMPILE=aarch64-linux-gnu- ./scripts/build-kernel.sh
 ```
 
-Build iDroid's Linux `ikernel` host and stage it into a Linux root filesystem:
+Build the native Linux `ikernel` host and the framebuffer/evdev adapter:
 
 ```sh
 ./scripts/build-ikernel.sh
+./scripts/build-fb-panel.sh
 ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
 BUSYBOX=/path/to/busybox ./scripts/build-initramfs.sh
 ```
 
-The initramfs currently provides a rescue console. A prepared Linux root filesystem can use `/sbin/idker-init` to start iDroid's `launchd` headlessly (`--panel-port 0`) for service bring-up; it does not yet provide a phone display. Build outputs are written under `out/`; downloaded source trees are kept under `work/`. Neither script flashes a device.
+The first display backend consumes iDroid's existing localhost panel stream and writes RGBA frames into a Linux fbdev node. Set `IDKER_FBDEV=/dev/graphics/fb0` and `IDKER_TOUCHDEV=/dev/input/eventX` in the native Linux environment when automatic paths are not suitable. The current renderer supports common 16-bit and 32-bit fbdev modes and up to 16 multitouch slots. The default iOS display geometry is `1080x2340@386`, configurable with `IDKER_PANEL_GEOMETRY`.
+
+This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It requires a framebuffer that is accessible in the standalone Linux environment. The GPU path still needs to be separated from Android's `AHardwareBuffer`/SurfaceFlinger layer. Build outputs are written under `out/`; downloaded source trees are kept under `work/`. No script flashes a device.
 
 ## Safety
 
