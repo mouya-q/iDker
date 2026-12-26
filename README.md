@@ -20,7 +20,7 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The native Linux `ikernel` and fbdev/evdev panel client have passed AArch64 cross-build CI. The host-side `fwprep` and a local IPSW preparation flow are being integrated. The UMI kernel has not yet been built or boot-tested on the phone; a successful kernel build alone would not be a bootable phone image.
+This repository is at bring-up stage. The native Linux `ikernel` and fbdev/evdev panel client have passed AArch64 cross-build CI. `fwprep` is now built for Linux/AArch64; IPSW preparation is designed to run on the UMI after the standalone Linux rootfs boots. The UMI kernel has not yet been built or boot-tested on the phone; a successful kernel build alone would not be a bootable phone image.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
 
@@ -59,7 +59,6 @@ Build the native Linux host components. `fwprep` is cross-compiled for the phone
 ./scripts/build-ikernel.sh
 ./scripts/build-fb-panel.sh
 CC=aarch64-linux-gnu-gcc ./scripts/build-fwprep.sh
-CROSS_COMPILE=aarch64-linux-gnu- ./scripts/build-kernel.sh
 ```
 
 Stage the host binaries and target-side IPSW installer into the Linux rootfs staging tree:
