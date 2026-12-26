@@ -1,4 +1,8 @@
-# Architecture
+# Standalone Linux host architecture
+
+This document describes the native Linux dual-boot path only. iDker's overall Android manager, boot-controller and multi-device design is in [multi-device-architecture.md](multi-device-architecture.md).
+
+Upstream iDroid also has an Android-hosted mode: `ikernel` runs as an Android app process and the Android app owns the display/audio/sensor links. That mode does not reboot into another OS. The standalone path described below boots a Linux host first, then starts `ikernel` and iOS.
 
 ## Target boot path
 
