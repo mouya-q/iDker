@@ -101,4 +101,4 @@ See [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup
 
 ## Licensing
 
-iDker's original integration code is GPL-3.0-or-later. The Linux kernel source remains under its own GPL-2.0 license. iDroid and its components retain their upstream licenses; source code is fetched at pinned revisions rather than copied into this repository.
+iDker's original integration code is GPL-3.0-only. The Linux kernel source remains under its own GPL-2.0 license. iDroid and its components retain their upstream licenses; source code is fetched at pinned revisions rather than copied into this repository.
