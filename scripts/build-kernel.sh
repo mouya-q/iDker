@@ -15,7 +15,9 @@ KERNEL_LD="${LD:-${CROSS_COMPILE}ld}"
 KERNEL_HOST_CFLAGS="${HOSTCFLAGS:-} -fcommon"
 FRAGMENT="$ROOT/device/umi/idker.fragment"
 PATCH_FILE="$ROOT/patches/umi/0001-arm64-hwconf-strict-prototype.patch"
+VS_BLOCK_PATCH="$ROOT/patches/umi/0002-block-vs-block-client-ida-return.patch"
 HWCONF_FILE="$KERNEL_SRC/arch/arm64/kernel/hwconf_manager.c"
+VS_BLOCK_FILE="$KERNEL_SRC/drivers/block/vs_block_client.c"
 
 if [ ! -f "$KERNEL_SRC/Makefile" ]; then
   echo "Kernel source not found. Run scripts/fetch-sources.sh first." >&2
@@ -44,6 +46,13 @@ fi
 if ! grep -Fq 'static char *hw_item_dump(void)' "$HWCONF_FILE"; then
   command -v patch >/dev/null || { echo "patch utility is required." >&2; exit 1; }
   patch -d "$KERNEL_SRC" -p1 --forward < "$PATCH_FILE"
+fi
+if [ ! -f "$VS_BLOCK_FILE" ]; then
+  echo "UMI virtual block client source is missing: $VS_BLOCK_FILE" >&2
+  exit 1
+fi
+if ! grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, ~0U, GFP_KERNEL);' "$VS_BLOCK_FILE"; then
+  patch -d "$KERNEL_SRC" -p1 --forward < "$VS_BLOCK_PATCH"
 fi
 
 mkdir -p "$OUT"
