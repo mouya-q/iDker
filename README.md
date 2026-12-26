@@ -68,8 +68,10 @@ Stage the host binaries and target-side IPSW installer into the Linux rootfs sta
 
 ```sh
 ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
-BUSYBOX=/path/to/busybox ./scripts/build-initramfs.sh
+BUSYBOX=/path/to/busybox-arm64-static ./scripts/build-initramfs.sh
 ```
+
+The initramfs packager requires a **statically linked AArch64 BusyBox**. Its configuration must include `sh`, `cat`, `mkdir`, `sleep`, `mount`, `umount`, `uname` and `switch_root`; verify these with `busybox --list` on an AArch64 target, not on the x86 build host.
 
 The output is not yet a complete bootable Linux distribution. After a minimal AArch64 Linux rootfs is assembled and the phone has booted into it, place a matching iPhone14,7 IPSW on the phone and run:
 
