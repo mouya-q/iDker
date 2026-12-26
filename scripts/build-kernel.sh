@@ -14,6 +14,8 @@ KERNEL_CC="${CC:-${CROSS_COMPILE}gcc}"
 KERNEL_LD="${LD:-${CROSS_COMPILE}ld}"
 KERNEL_HOST_CFLAGS="${HOSTCFLAGS:-} -fcommon"
 FRAGMENT="$ROOT/device/umi/idker.fragment"
+PATCH_FILE="$ROOT/patches/umi/0001-arm64-hwconf-strict-prototype.patch"
+HWCONF_FILE="$KERNEL_SRC/arch/arm64/kernel/hwconf_manager.c"
 
 if [ ! -f "$KERNEL_SRC/Makefile" ]; then
   echo "Kernel source not found. Run scripts/fetch-sources.sh first." >&2
@@ -34,6 +36,15 @@ command -v "$KERNEL_LD" >/dev/null || {
   printf 'Missing kernel linker: %s\n' "$KERNEL_LD" >&2
   exit 1
 }
+
+if [ ! -f "$HWCONF_FILE" ]; then
+  echo "UMI hwconf source is missing: $HWCONF_FILE" >&2
+  exit 1
+fi
+if ! grep -Fq 'static char *hw_item_dump(void)' "$HWCONF_FILE"; then
+  command -v patch >/dev/null || { echo "patch utility is required." >&2; exit 1; }
+  patch -d "$KERNEL_SRC" -p1 --forward < "$PATCH_FILE"
+fi
 
 mkdir -p "$OUT"
 make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KERNEL_CC" LD="$KERNEL_LD" HOSTCFLAGS="$KERNEL_HOST_CFLAGS" "$KERNEL_DEFCONFIG"
