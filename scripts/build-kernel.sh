@@ -16,6 +16,7 @@ KERNEL_HOST_CFLAGS="${HOSTCFLAGS:-} -fcommon"
 FRAGMENT="$ROOT/device/umi/idker.fragment"
 PATCH_FILE="$ROOT/patches/umi/0001-arm64-hwconf-strict-prototype.patch"
 VS_BLOCK_PATCH="$ROOT/patches/umi/0002-block-vs-block-client-ida-return.patch"
+VIDC_PATCH="$ROOT/patches/umi/0003-vidc-debug-inline-linkage.patch"
 HWCONF_FILE="$KERNEL_SRC/arch/arm64/kernel/hwconf_manager.c"
 VS_BLOCK_FILE="$KERNEL_SRC/drivers/block/vs_block_client.c"
 
@@ -53,6 +54,15 @@ if [ ! -f "$VS_BLOCK_FILE" ]; then
 fi
 if ! grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, ~0U, GFP_KERNEL);' "$VS_BLOCK_FILE"; then
   patch -d "$KERNEL_SRC" -p1 --forward < "$VS_BLOCK_PATCH"
+fi
+
+VIDC_HEADER="$KERNEL_SRC/techpack/video/msm/vidc/msm_vidc_debug.h"
+if [ ! -f "$VIDC_HEADER" ]; then
+  echo "UMI VIDC debug header is missing: $VIDC_HEADER" >&2
+  exit 1
+fi
+if grep -Fq 'inline bool is_print_allowed' "$VIDC_HEADER"; then
+  patch -d "$KERNEL_SRC" -p1 --forward < "$VIDC_PATCH"
 fi
 
 mkdir -p "$OUT"
