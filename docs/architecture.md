@@ -27,7 +27,7 @@ Android Framework, Zygote, SystemUI and the Android launcher are not part of the
 iDroid already separates several components:
 
 - `ikernel`: a static AArch64 Linux executable. Its CMake target can be built with a Linux toolchain; it is not inherently an Android APK component.
-- `fwprep`: prepares the user-provided Apple firmware into the guest root.
+- `fwprep`: prepares the user-provided Apple firmware into the guest root. iDker builds the upstream host binary, uses `fwprep install` for initial System/cryptex/cache/registry/Data setup, and runs `fwprep data` before every guest boot.
 - `gpu-host`: currently uses Android graphics buffer/window APIs on the phone path.
 - Guest daemons and the firmware root: supplied/prepared by upstream iDroid; they are not copied into iDker.
 
@@ -60,6 +60,12 @@ The UMI defconfig's literal `# CONFIG_DRM_MSM is not set` line is overridden by 
 `host/fb-panel.c` connects to iDroid's existing localhost panel link (TCP port 27042 by default). It consumes `IDFB` RGBA frames and scales them into a mapped fbdev node, then forwards Linux evdev touch contacts as `IDTC` records. This avoids changing iDroid's guest-side display protocol.
 
 The first implementation supports 16/32-bit framebuffer pixel formats and up to 16 Linux multitouch slots. It has not yet been run on the UMI display controller; fbdev access, orientation, pixel bitfields, timing and permissions must be verified on hardware. It does not provide hardware composition or Vulkan acceleration.
+
+## Firmware preparation and storage
+
+The guest root is prepared from a user-supplied IPSW by upstream `fwprep install`, invoked through `scripts/install-ios-root.sh`. The host tool prepares the System volume, OS cryptex, shared cache and IOKit registry, then creates the initial Data volume and the markers that iDroid expects. iDker does not bundle Apple firmware.
+
+Before every guest boot, `rootfs/sbin/idker-init` runs `fwprep data -root ... -ikernel ...` so launchd's Data-volume directories and jobs are refreshed using the same upstream preparation logic as iDroid.
 
 ## Storage boundary
 
