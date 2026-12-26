@@ -208,9 +208,9 @@ private fun DevicePage(data: DeviceSnapshot?, loading: Boolean, error: String?) 
             CapabilityRow("ARM64", device.supportedAbis.any { it == "arm64-v8a" }, "64-bit ABI")
             CapabilityRow("LSE Atomics", device.hasLseAtomics, "CPU Features")
             CapabilityRow(
-                "Pointer Authentication",
-                !device.reportsPac,
-                if (device.reportsPac) "检测到 PAC 标记" else "未报告 PAC 标记"
+                "PAC 特性标记",
+                device.reportsPac,
+                if (device.reportsPac) "检测到 PAC 标记，需确认内核支持" else "CPU 未报告 PAC 标记"
             )
             CapabilityRow(
                 "su 文件",
@@ -251,6 +251,10 @@ private fun DevicePage(data: DeviceSnapshot?, loading: Boolean, error: String?) 
         }
     }
 
+    InfoPanel(
+        "节点探测范围",
+        "这里仅表示应用进程能否看到对应设备节点，不代表驱动已经完整工作，也不代表独立 Linux 环境中仍会存在同名节点。"
+    )
     device.warnings.forEach { InfoPanel("需要注意", it) }
 }
 
