@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] block: fix virtual block client ID allocation
+
+SPDX-License-Identifier: GPL-2.0-only
+
+ida_alloc_range() returns the allocated ID (or a negative error). The
+vendor client passed an uninitialized local variable as the upper bound
+and then returned that variable, which GCC correctly diagnoses.
+
+Use the return value and an unbounded IDA range, which IDA clamps to
+INT_MAX.
+
+---
+ drivers/block/vs_block_client.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/block/vs_block_client.c b/drivers/block/vs_block_client.c
+--- a/drivers/block/vs_block_client.c
++++ b/drivers/block/vs_block_client.c
+@@ -423,9 +423,8 @@
+ static int vs_block_client_get_blkdev_id(struct block_client *client)
+ {
+-	int id;
+ 	int ret;
+ 
+ retry:
+@@ -432,10 +431,10 @@
+ 		return -ENOMEM;
+ 
+ 	mutex_lock(&vs_block_ida_lock);
+-	ret = ida_alloc_range(&vs_block_ida, 0, id, GFP_KERNEL);
++	ret = ida_alloc_range(&vs_block_ida, 0, ~0U, GFP_KERNEL);
+ 	mutex_unlock(&vs_block_ida_lock);
+ 
+ 	if (ret == -EAGAIN)
+ 		goto retry;
+ 
+-	return id;
++	return ret;
+ }
