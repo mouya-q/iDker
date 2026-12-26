@@ -12,7 +12,7 @@ JOBS="${JOBS:-$(nproc)}"
 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"
 KERNEL_CC="${CC:-${CROSS_COMPILE}gcc}"
 KERNEL_LD="${LD:-${CROSS_COMPILE}ld}"
-KERNEL_HOST_EXTRACFLAGS="${HOST_EXTRACFLAGS:-} -fcommon"
+KERNEL_HOST_EXTRACFLAGS="${HOST_EXTRACFLAGS:-} -fcommon -I$KERNEL_SRC/scripts/dtc/libfdt"
 FRAGMENT="$ROOT/device/umi/idker.fragment"
 
 if [ ! -f "$KERNEL_SRC/Makefile" ]; then
