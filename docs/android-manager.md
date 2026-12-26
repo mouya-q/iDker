@@ -1,6 +1,6 @@
 # Android Manager specification
 
-This defines the Android-side control plane. It is an implementation target, not a claim that the app already exists.
+This defines the Android-side control plane. The initial read-only implementation is under `manager/`: Kotlin/Compose UI, app-visible runtime probe and a local profile matcher. The privileged bridge and boot-control operations below remain specifications, not implemented features.
 
 ## Responsibilities
 
@@ -68,4 +68,4 @@ Before installing an image:
 6. require an explicit confirmation before any write;
 7. preserve a documented restore path.
 
-The first MVP should be read-only probing plus Android-hosted mode selection and a profile viewer. Boot image patching and reboot controls follow only after a real UMI reverse-boot path has been proven.
+The current MVP implements read-only probing, a profile viewer and a disabled standalone-boot screen. It does not yet launch upstream Android-hosted ikernel. The next implementation stage is a typed PrivilegedBridge and provider discovery; boot image patching and reboot controls follow only after a real UMI reverse-boot path has been proven.
