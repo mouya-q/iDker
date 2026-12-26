@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -eu
 
+if [ -r /etc/idker.conf ]; then
+  . /etc/idker.conf
+fi
+
 IKERNEL="${IKERNEL:-/usr/local/bin/ikernel}"
 FWPREP="${FWPREP:-/usr/local/bin/fwprep}"
 FB_PANEL="${FB_PANEL:-/usr/local/bin/idker-fb-panel}"
