@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=../device/umi/sources.env
 . "$ROOT/device/umi/sources.env"
 
 fetch_pinned() {
