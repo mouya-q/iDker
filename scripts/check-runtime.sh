@@ -63,7 +63,7 @@ if command -v df >/dev/null 2>&1; then
   if command -v readlink >/dev/null 2>&1; then
     DATA_PATH="$(readlink -f /data 2>/dev/null || printf '/data')"
   fi
-  printf 'Data path resolves to: %s\\n' "$DATA_PATH"
+  printf 'Data path resolves to: %s\n' "$DATA_PATH"
   df -h "$DATA_PATH" 2>/dev/null || warn "No /data mount visible"
   AVAILABLE_KB="$(df -Pk "$DATA_PATH" 2>/dev/null | awk 'NR == 2 {print $4}')"
   case "$AVAILABLE_KB" in
