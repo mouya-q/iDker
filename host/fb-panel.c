@@ -430,9 +430,15 @@ int main(int argc, char **argv) {
         got = read_full(socket_fd, color_matrix, sizeof(color_matrix));
         if (got <= 0) break;
       } else {
+        /*
+         * HostLink records unknown to this client have a 16-byte header.
+         * The protocol's link-magic form is 'I' followed by three
+         * uppercase letters or digits; do not require the second byte
+         * to be 'D', since later iDroid versions may add other records.
+         */
         const uint8_t *tag = header;
-        int known_optional = tag[0] == 'I' && tag[1] == 'D';
-        for (int i = 2; i < 4 && known_optional; ++i) {
+        int known_optional = tag[0] == 'I';
+        for (int i = 1; i < 4 && known_optional; ++i) {
           known_optional = (tag[i] >= 'A' && tag[i] <= 'Z') ||
                            (tag[i] >= '0' && tag[i] <= '9');
         }
