@@ -63,7 +63,7 @@ def validate_profile(path: Path) -> None:
     if not isinstance(kernel.get("config_fragments", []), list):
         raise ValueError(f"{path.name}: kernel.config_fragments must be an array")
 
-    if profile["id"] == "xiaomi-umi":
+    if profile["id"] == "umi":
         source_manifest = ROOT / "device" / "umi" / "sources.env"
         manifest = {}
         for line in source_manifest.read_text(encoding="utf-8").splitlines():
