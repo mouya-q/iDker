@@ -20,10 +20,11 @@ The current `initramfs/init` deliberately stops at a rescue shell unless an expl
 
 ## Stage 2 — Native Linux root and iDroid services
 
-- Establish a root filesystem and a durable iDroid data location.
-- Build/stage `fwprep` and prepare firmware using the upstream iDroid flow.
-- Build `host/fb-panel.c` and stage it beside `ikernel`.
-- Run `ikernel --panel-port 27042 --panel 1080x2340@386 /sbin/launchd`; the Linux panel helper connects to its localhost panel link and writes frames to fbdev.
+- Establish a complete AArch64 Linux root filesystem and a durable iDroid data location.
+- Cross-build upstream `fwprep` for Linux/AArch64 with `scripts/build-fwprep.sh`.
+- Stage native Linux `ikernel`, `fwprep`, the fbdev/evdev client, `/sbin/idker-init` and the target installer with `scripts/stage-ikernel.sh`.
+- Boot the standalone Linux rootfs on the UMI first. Then run `/usr/local/sbin/idker-install-ios-root /path/to/iPhone14,7.ipsw` on the phone itself; the AArch64 `ikernel` is needed by upstream APFS preparation.
+- Before each guest boot, PID 1 runs upstream `fwprep data`, then starts `ikernel --panel-port 27042 --panel 1080x2340@386 /sbin/launchd`; the panel helper writes RGBA frames to fbdev and forwards evdev touch.
 - Validate launchd, frame output and touch input before adding audio and GPU integration.
 
 The current initramfs is still a rescue-console prototype and the output rootfs is only a staging tree; a complete minimal Linux distribution/init process must be assembled before this path can boot. Storage decryption is a separate gate: an ordinary Android FBE userdata partition is not made readable by enabling `CONFIG_FS_ENCRYPTION` alone.
