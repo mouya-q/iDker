@@ -16,9 +16,23 @@ command -v go >/dev/null || {
   exit 1
 }
 
+HOST_ARCH="$(uname -m)"
+case "$HOST_ARCH" in
+  aarch64|arm64)
+    TARGET_CC="${CC:-gcc}"
+    ;;
+  *)
+    TARGET_CC="${CC:-aarch64-linux-gnu-gcc}"
+    ;;
+esac
+command -v "$TARGET_CC" >/dev/null || {
+  printf 'AArch64 Linux C compiler not found: %s\n' "$TARGET_CC" >&2
+  exit 1
+}
+
 (
   cd "$IDROID_SRC"
-  ./scripts/build-fwprep.sh host
+  GOOS=linux GOARCH=arm64 CC="$TARGET_CC" ./scripts/build-fwprep.sh host
 )
 
 BIN="$IDROID_SRC/build/host/fwprep"
@@ -30,4 +44,4 @@ fi
 OUT="${FWPREP_OUT:-$ROOT/out/fwprep}"
 install -D -m 0755 "$BIN" "$OUT/fwprep"
 file "$OUT/fwprep"
-printf 'Native Linux firmware preparation tool: %s\n' "$OUT/fwprep"
+printf 'Native Linux/AArch64 firmware preparation tool: %s\n' "$OUT/fwprep"
