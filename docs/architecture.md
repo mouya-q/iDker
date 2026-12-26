@@ -31,7 +31,7 @@ iDroid already separates several components:
 - `gpu-host`: currently uses Android graphics buffer/window APIs on the phone path.
 - Guest daemons and the firmware root: supplied/prepared by upstream iDroid; they are not copied into iDker.
 
-iDker pins upstream iDroid and first builds `ikernel` for AArch64 Linux. This isolates kernel-interface/runtime work from the Android application and APK packaging.
+iDker pins upstream iDroid and builds `ikernel`, `fwprep` and the framebuffer adapter for AArch64 Linux. The user's `mouya-q/iDroid` repository is a fork with no fork-only commits at the selected baseline and was 192 commits behind upstream on 2026-12-26; using upstream avoids pinning obsolete HostLink and firmware-preparation interfaces. This isolates kernel-interface/runtime work from the Android application and APK packaging.
 
 ## UMI-specific adaptation
 
