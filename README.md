@@ -14,7 +14,7 @@ The target is a phone that boots a minimal Linux userspace and starts iDroid dir
 | Kernel ref | `umi-q-oss` |
 | Kernel version | Linux 4.19.81 |
 | Defconfig | `vendor/umi_user_defconfig` |
-| iDroid source | [tiann/iDroid](https://github.com/tiann/iDroid) |
+| iDroid source | [tiann/iDroid](https://github.com/tiann/iDroid), pinned to `1a7bdada` |
 
 Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetched at build time; it is not copied into this repository.
 
@@ -26,13 +26,16 @@ The remaining device gates are standalone storage, panel scanout, touch mapping,
 
 ## Quick start
 
-On Ubuntu/Debian, install the build tools and an AArch64 cross toolchain:
+On Ubuntu/Debian, install the build tools and an AArch64 cross toolchain. The firmware-preparation tool uses CGO and must link against the AArch64 zlib library:
 
 ```sh
+sudo dpkg --add-architecture arm64
+sudo apt update
 sudo apt install git make bc bison flex libssl-dev libelf-dev \
-  device-tree-compiler cpio gzip python3 rsync cmake ninja-build \
-  gcc-aarch64-linux-gnu g++-aarch64-linux-gnu build-essential zlib1g-dev
-# Install Go 1.26.0 or newer for the upstream fwprep host tool.
+  libncurses-dev device-tree-compiler cpio gzip python3 rsync \
+  cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+  build-essential patch zlib1g-dev:arm64
+# Install Go 1.26.0 or newer for the upstream fwprep tool.
 ```
 
 Fetch the pinned sources:
