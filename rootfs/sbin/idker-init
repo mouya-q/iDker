@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+
+IKERNEL="${IKERNEL:-/usr/local/bin/ikernel}"
+IDROID_ROOT="${IDROID_ROOT:-/var/lib/idroid/root}"
+
+if [ ! -x "$IKERNEL" ]; then
+  echo "[iDker] missing native Linux ikernel: $IKERNEL" >&2
+  exec /bin/sh
+fi
+
+if [ ! -f "$IDROID_ROOT/.system-volume" ] || [ ! -f "$IDROID_ROOT/private/var/.data-volume" ]; then
+  echo "[iDker] iDroid guest volumes are not prepared at $IDROID_ROOT" >&2
+  exec /bin/sh
+fi
+
+echo "[iDker] starting iDroid launchd in headless mode"
+exec "$IKERNEL" --root "$IDROID_ROOT" --panel-port 0 /sbin/launchd
