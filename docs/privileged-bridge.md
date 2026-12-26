@@ -85,6 +85,14 @@ ANDROID
 
 Every transition must have a timeout/failure path. The manager must never assume that the next boot succeeded just because it wrote a flag. A boot counter and last-known-good target are needed to prevent an endless boot loop. Rescue Linux must always retain a way to return to the stock Android image.
 
+## Current implementation
+
+The first shared module is under `root/modules/idker/`. It uses the common Magisk/KernelSU module layout, writes a small provider marker from its late-start service, and exports a single `probe` command through `bin/idker-rootctl`. The Manager invokes this fixed command only after the user taps the Root probe button; it does not interpolate UI values into a shell command.
+
+Build the ZIP with `bash scripts/build-root-module.sh`. The archive is suitable for manual installation through Magisk or KernelSU Manager. CI checks the module shell syntax, shell lint and executable modes inside the ZIP.
+
+The current helper is intentionally read-only. It reports Android build properties, boot slot, verified boot state, kexec disable flag, seccomp/devtmpfs observations and common by-name symlink targets. It does not claim that kexec is supported merely because a sysctl is readable, and it does not modify or flash any image. The typed bridge interface is present, but only the read-only probe is wired into the app.
+
 ## UMI status
 
 The current UMI profile has no verified boot header, ramdisk location, partition map, AVB state, kexec capability, bootloader hand-off or reverse-boot path. The manager therefore has no privileged helper or boot operation enabled. The read-only Compose UI is only the first layer of this architecture.
