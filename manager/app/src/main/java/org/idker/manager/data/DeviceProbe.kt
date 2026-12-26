@@ -37,6 +37,9 @@ class DeviceProbe(context: Context) {
             "/dev/snd"
         ).map { path -> HardwareNode(path, File(path).exists()) }
 
+        val stat = runCatching { StatFs(Environment.getDataDirectory().absolutePath) }.getOrNull()
+        val freeGiB = stat?.let { it.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0) }
+
         val warnings = buildList {
             if (cpuInfo.isBlank()) add("无法读取 /proc/cpuinfo，CPU 特性检测不完整。")
             if (memInfo.isBlank()) add("无法读取 /proc/meminfo，内存检测不完整。")
@@ -53,13 +56,11 @@ class DeviceProbe(context: Context) {
             if (freeStorageGiB != null && freeStorageGiB < 50.0) {
                 add("Android data 可用空间低于建议的 50 GiB；这不是独立 Linux guest 存储空间的验证。")
             }
-            if (nodes.none { it.present && (it.path == "/dev/fb0" || it.path == "/dev/dri/card0") }) {
+            if (nodes.none { it.present && (it.path == "/dev/fb0" || it.path == "/dev/graphics/fb0" || it.path == "/dev/dri/card0") }) {
                 add("未发现已知显示节点；这不等价于确认设备没有显示能力。")
             }
         }
 
-        val stat = runCatching { StatFs(Environment.getDataDirectory().absolutePath) }.getOrNull()
-        val freeGiB = stat?.let { it.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0) }
         val suBinaryPresent = listOf(
             "/system/bin/su",
             "/system/xbin/su",
