@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install kernel build dependencies
-        run: sudo apt-get update && sudo apt-get install -y bc bison flex libssl-dev libelf-dev libncurses-dev device-tree-compiler python3 dwarves gcc-aarch64-linux-gnu
+        run: sudo apt-get update && sudo apt-get install -y bc bison flex libssl-dev libelf-dev libncurses-dev device-tree-compiler python3 dwarves patch gcc-aarch64-linux-gnu
       - name: Fetch pinned Xiaomi UMI kernel
         run: |
           . device/umi/sources.env
