@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# shellcheck source=../device/umi/sources.env
+# shellcheck source=device/umi/sources.env
 . "$ROOT/device/umi/sources.env"
 
 KERNEL_SRC="${KERNEL_SRC:-$ROOT/work/kernel-umi}"
