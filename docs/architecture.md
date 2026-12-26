@@ -40,8 +40,8 @@ iDker pins upstream iDroid and first builds `ikernel` for AArch64 Linux. This is
 | CPU / syscall trapping | ARM64, seccomp enabled in vendor defconfig | Confirm LSE and enable seccomp filter |
 | Process primitives | Linux 4.19.81 | Test fork, signals, shared memory, futexes and file-descriptor behavior |
 | Storage | UFS, ext4/f2fs and file-based encryption | Implement a pre-Android data-unlock path or use a separate unencrypted test volume |
-| GPU | Qualcomm KGSL enabled; DRM MSM disabled in vendor defconfig | Probe KGSL userspace ABI; separate render backend from Android buffer presentation |
-| Display | No confirmed DRM/KMS path in the published config | Determine whether a usable fbdev/MDSS node exists; implement fbdev first only if validated |
+| GPU | Qualcomm KGSL enabled; Kona-specific techpack enables SDE/DSI build options | Probe KGSL userspace ABI; separate render backend from Android buffer presentation |
+| Display | `CONFIG_ARCH_KONA=y` activates `konadisp.conf`; iDker enables DRM fbdev emulation | Validate the standalone `/dev/fb0` node and panel scanout before relying on fbdev |
 | Touch | input evdev enabled | `host/fb-panel.c` maps up to 16 evdev MT slots (or single-touch ABS axes) to iDroid `IDTC` records |
 | Audio | ALSA SoC stack enabled | Add an ALSA host backend and validate the active codec/route |
 | Sensors / power | Android vendor services normally mediate these | Expose only interfaces proven to work without Android services |
@@ -53,7 +53,7 @@ The current iDroid GPU path renders Metal through Vulkan, but its phone display 
 1. a Vulkan/KGSL renderer that can run without Android framework libraries;
 2. a Linux presentation backend (DRM/KMS, fbdev, or a remote panel) that accepts the rendered frames.
 
-KGSL availability does not imply that a scanout-capable KMS device exists. Do not enable `CONFIG_DRM_MSM` blindly: the published UMI vendor defconfig explicitly disables it, and display bring-up must follow the actual panel/MDSS driver stack.
+The UMI defconfig's literal `# CONFIG_DRM_MSM is not set` line is overridden by the Xiaomi Kona-specific build overlay: `techpack/display/Makefile` includes `konadisp.conf` and `konadispconf.h` when `CONFIG_ARCH_KONA=y`. iDker enables `CONFIG_DRM_FBDEV_EMULATION` so the display driver's fbdev compatibility path can be built. This does not prove that a standalone boot will initialize the panel; validate the DRM connector, `/dev/fb0`, mode, format and scanout at runtime.
 
 ## First display/input adapter
 
