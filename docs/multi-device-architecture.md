@@ -54,7 +54,7 @@ Both modes can share the same firmware store, device profile format, diagnostics
 | ImageManager | Extracts, verifies, patches and repacks only the matching device's boot artifacts; retains stock images and hashes |
 | ProfileManager | Loads a versioned device profile and validates source/kernel/DTB/partition compatibility |
 
-The UI is deliberately separate from kernel code. The app must never assume that every device has the same boot partitions or can use the same patched image.
+The UI is deliberately separate from kernel code. The app must never assume that every device has the same boot partitions or can use the same patched image. The current Compose manager is read-only; see [android-manager.md](android-manager.md) and [privileged-bridge.md](privileged-bridge.md) for the implementation boundary and root-provider constraints.
 
 ## Boot-controller backends
 
