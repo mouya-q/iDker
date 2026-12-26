@@ -17,6 +17,8 @@ jobs:
           sh -n scripts/check-runtime.sh
           sh -n initramfs/init
           sh -n rootfs/sbin/idker-init
+          python3 -m py_compile scripts/validate-profiles.py
+          python3 scripts/validate-profiles.py
       - name: Lint shell scripts
         run: |
           shellcheck -x scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
