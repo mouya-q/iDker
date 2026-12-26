@@ -20,9 +20,14 @@ command -v zip >/dev/null || {
 }
 
 mkdir -p "$OUT_DIR"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+cp -R "$MODULE_SRC/." "$STAGE/"
+chmod 0644 "$STAGE/module.prop" "$STAGE/skip_mount"
+chmod 0755 "$STAGE/service.sh" "$STAGE/action.sh" "$STAGE/uninstall.sh" "$STAGE/bin/idker-rootctl"
 rm -f "$ARCHIVE"
 (
-  cd "$MODULE_SRC"
+  cd "$STAGE"
   zip -X -q -r "$ARCHIVE" module.prop skip_mount service.sh action.sh uninstall.sh bin
 )
 
