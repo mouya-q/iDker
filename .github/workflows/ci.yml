@@ -1,0 +1,21 @@
+name: iDker checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Check shell syntax
+        run: |
+          bash -n scripts/*.sh
+          sh -n scripts/check-runtime.sh initramfs/init
+      - name: Lint shell scripts
+        run: |
+          shellcheck scripts/*.sh
+          shellcheck scripts/check-runtime.sh initramfs/init
