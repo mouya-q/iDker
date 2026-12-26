@@ -70,8 +70,38 @@ done
 
 if [ -r /proc/config.gz ] && command -v zcat >/dev/null 2>&1; then
   CONFIG="$(zcat /proc/config.gz 2>/dev/null)"
-  echo "$CONFIG" | grep -q '^CONFIG_SECCOMP_FILTER=y$' && pass "Kernel config enables SECCOMP_FILTER" || warn "CONFIG_SECCOMP_FILTER not confirmed"
-  echo "$CONFIG" | grep -q '^CONFIG_DEVTMPFS=y$' && pass "Kernel config enables DEVTMPFS" || warn "CONFIG_DEVTMPFS not confirmed"
+  if printf '%s\n' "$CONFIG" | grep -q '^CONFIG_SECCOMP_FILTER=y
+else
+  warn "Kernel config is not exposed at /proc/config.gz; inspect the build config"
+fi
+
+if [ "$ERRORS" -gt 0 ]; then
+  printf '\nProbe found %s blocking condition(s).\n' "$ERRORS"
+  exit 1
+fi
+
+printf '\nProbe completed. This is not a bootability or GPU compatibility certification.\n'
+; then
+    pass "Kernel config enables SECCOMP_FILTER"
+  else
+    warn "CONFIG_SECCOMP_FILTER not confirmed"
+  fi
+  if printf '%s\n' "$CONFIG" | grep -q '^CONFIG_DEVTMPFS=y
+else
+  warn "Kernel config is not exposed at /proc/config.gz; inspect the build config"
+fi
+
+if [ "$ERRORS" -gt 0 ]; then
+  printf '\nProbe found %s blocking condition(s).\n' "$ERRORS"
+  exit 1
+fi
+
+printf '\nProbe completed. This is not a bootability or GPU compatibility certification.\n'
+; then
+    pass "Kernel config enables DEVTMPFS"
+  else
+    warn "CONFIG_DEVTMPFS not confirmed"
+  fi
 else
   warn "Kernel config is not exposed at /proc/config.gz; inspect the build config"
 fi
