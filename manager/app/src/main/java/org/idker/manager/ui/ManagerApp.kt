@@ -54,6 +54,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.idker.manager.data.DeviceProbe
 import org.idker.manager.data.DeviceSnapshot
+import org.idker.manager.bridge.RootModuleProbe
+import org.idker.manager.bridge.RootProbeResult
 
 private data class ManagerTab(val title: String, val icon: ImageVector)
 
@@ -313,6 +315,10 @@ private fun BootPage(device: DeviceSnapshot?) {
 
 @Composable
 private fun MaintenancePage(data: DeviceSnapshot?, loading: Boolean, error: String?) {
+    val scope = rememberCoroutineScope()
+    var rootProbeLoading by remember { mutableStateOf(false) }
+    var rootProbeResult by remember { mutableStateOf<RootProbeResult?>(null) }
+
     Eyebrow("PROFILE & DIAGNOSTICS")
     if (loading && data == null) {
         LoadingPanel()
@@ -331,16 +337,62 @@ private fun MaintenancePage(data: DeviceSnapshot?, loading: Boolean, error: Stri
     ValueCard("设备指纹", device.manufacturer + " / " + device.deviceCodename + " / " + device.board)
     ValueCard("CPU 特性", device.cpuFeatures.sorted().joinToString().ifBlank { "不可读取" })
     ValueCard("Android ABI", device.supportedAbis.joinToString().ifBlank { "unknown" })
+
+    Eyebrow("PRIVILEGED ENVIRONMENT")
     InfoPanel(
-        "Root 状态",
-        "此版本只检查常见路径是否存在 su 文件，不会申请 Root 授权，也不会将文件存在误判为已获得 Root 权限。"
+        "按需 Root 探测",
+        "需要先在 Magisk 或 KernelSU 中安装 iDker Root Integration 模块。点击后才会请求 su 权限；探测只读取启动槽位、AVB、kexec 状态和常见分区映射，不会写入分区。"
     )
+    Button(
+        onClick = {
+            scope.launch {
+                rootProbeLoading = true
+                rootProbeResult = withContext(Dispatchers.IO) {
+                    RootModuleProbe().run()
+                }
+                rootProbeLoading = false
+            }
+        },
+        enabled = !rootProbeLoading,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(if (rootProbeLoading) "正在读取…" else "读取 Root 启动信息")
+    }
+
+    when (val result = rootProbeResult) {
+        is RootProbeResult.Success -> {
+            val report = result.report
+            ValueCard("Root Provider", report.value("provider").ifBlank { "unknown" })
+            ValueCard("Kernel", report.value("kernel_release"))
+            ValueCard("Boot slot", report.value("boot_slot_suffix").ifBlank { "unknown" })
+            ValueCard("Bootloader locked", report.value("bootloader_locked").ifBlank { "unknown" })
+            ValueCard("Verified Boot", report.value("verified_boot_state").ifBlank { "unknown" })
+            ValueCard("VBMeta state", report.value("vbmeta_device_state").ifBlank { "unknown" })
+            ValueCard("kexec_load_disabled", report.value("kexec_load_disabled").ifBlank { "unknown" })
+            ValueCard("SECCOMP_FILTER", report.value("seccomp_filter").ifBlank { "unknown" })
+            ValueCard("DEVTMPFS", report.value("devtmpfs").ifBlank { "unknown" })
+            Eyebrow("BOOT PARTITIONS (READ-ONLY)")
+            if (report.partitions.isEmpty()) {
+                InfoPanel("未发现常见分区映射", "当前设备的 by-name 路径布局可能不同；这不能作为分区不存在的证据。")
+            } else {
+                report.partitions.forEach { (name, target) ->
+                    ValueCard(name.removePrefix("partition_"), target)
+                }
+            }
+            InfoPanel(
+                "能力边界",
+                "存在 kexec_load_disabled 节点或分区映射都不能单独证明二阶段内核可启动。必须确认当前内核编译选项、boot image header、DTB/DTBO、AVB 和回退路径。"
+            )
+        }
+        is RootProbeResult.Failure -> InfoPanel("Root 探测结果", result.message)
+        null -> Unit
+    }
+
     InfoPanel(
         "数据安全",
-        "此版本只读取系统信息。尚未实现内核修补、镜像写入、分区切换或重启操作。"
+        "Root Integration 当前只有只读探测命令。尚未实现内核修补、boot 镜像写入、分区切换或重启操作。"
     )
 }
-
 @Composable
 private fun Eyebrow(text: String) {
     Text(
