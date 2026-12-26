@@ -22,9 +22,19 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI. The full UMI kernel build is still being validated against the vendor tree; no physical device has booted iDker yet. The Android Manager and privileged boot controller are planned components and have not been implemented.
+This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI. The Android Manager now has an initial Kotlin/Compose read-only dashboard, runtime device probe and local profile matching under manager/. The typed privileged bridge, provider adapters and actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree; no physical device has booted iDker yet.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
+
+## Android Manager
+
+The current read-only Android Manager is built with JDK 17, Gradle 8.10.2 and Android SDK Platform 35:
+
+```sh
+gradle --no-daemon -p manager assembleDebug
+```
+
+The debug APK is produced under `manager/app/build/outputs/apk/debug/`. This first build only reads app-visible device information and matches the bundled device profiles. It does not request root, patch images, write partitions or reboot.
 
 ## Quick start
 
@@ -99,7 +109,7 @@ This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It re
 
 ## Architecture and tasks
 
-Read [docs/multi-device-architecture.md](docs/multi-device-architecture.md) first for the product architecture and device expansion strategy. The UMI standalone bring-up details are in [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
+Read [docs/multi-device-architecture.md](docs/multi-device-architecture.md) for the product architecture and device expansion strategy, [docs/android-manager.md](docs/android-manager.md) for the Android app, and [docs/privileged-bridge.md](docs/privileged-bridge.md) for root-provider/boot-backend separation. UMI standalone bring-up details are in [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
 
 ## Licensing
 
