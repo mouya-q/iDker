@@ -37,7 +37,7 @@ Bring up in this order:
 3. power, thermal and battery reporting;
 4. sensors, camera and radios where their firmware/services can run without Android.
 
-The initial display adapter uses fbdev only. For hardware composition, decouple iDroid's Metal/Vulkan renderer from its Android `AHardwareBuffer` presentation layer. UMI's public vendor defconfig enables Qualcomm KGSL but disables DRM MSM, so first determine the available framebuffer/MDSS interfaces.
+The initial display adapter uses fbdev only. The UMI `CONFIG_ARCH_KONA` build overlay supplies the Qualcomm SDE/DSI driver options, and the iDker fragment enables DRM fbdev emulation. Verify that the standalone kernel actually exposes an initialized fbdev node. For hardware composition, decouple iDroid's Metal/Vulkan renderer from its Android `AHardwareBuffer` presentation layer.
 
 ## Stage 4 — Boot integration
 
