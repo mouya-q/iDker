@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOTFS_DIR="${ROOTFS_DIR:-$ROOT/out/linux-root}"
+IKERNEL_OUT="${IKERNEL_OUT:-$ROOT/out/ikernel-linux}"
+
+if [ ! -x "$IKERNEL_OUT/ikernel" ]; then
+  echo "Native Linux ikernel missing. Run scripts/build-ikernel.sh first." >&2
+  exit 1
+fi
+
+install -D -m 0755 "$IKERNEL_OUT/ikernel" "$ROOTFS_DIR/usr/local/bin/ikernel"
+install -D -m 0755 "$ROOT/rootfs/sbin/idker-init" "$ROOTFS_DIR/sbin/idker-init"
+mkdir -p "$ROOTFS_DIR/var/lib/idroid/root"
+
+printf 'Staged ikernel and PID 1 launcher into %s\n' "$ROOTFS_DIR"
+printf 'Place an iDroid-prepared guest root at %s/var/lib/idroid/root before boot.\n' "$ROOTFS_DIR"
+printf 'No Apple firmware or guest volume was copied by this script.\n'
