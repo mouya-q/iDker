@@ -78,7 +78,7 @@ This target-side helper runs upstream `fwprep install` using the AArch64 `ikerne
 
 The native PID 1 launcher runs upstream `fwprep data` before every iDroid boot, then starts `ikernel` and the Linux panel client. The current initramfs is a rescue console and root-switch prototype; `out/linux-root` is still a staging tree, not yet a complete bootable Linux distribution.
 
-The first display backend consumes iDroid's existing localhost panel stream and writes RGBA frames into a Linux fbdev node. Set `IDKER_FBDEV=/dev/graphics/fb0` and `IDKER_TOUCHDEV=/dev/input/eventX` in the native Linux environment when automatic paths are not suitable. It supports common 16-bit and 32-bit fbdev modes and up to 16 multitouch slots. The default iOS display geometry is `1080x2340@386`, configurable with `IDKER_PANEL_GEOMETRY`.
+The first display backend consumes iDroid's existing localhost panel stream and writes RGBA frames into a Linux fbdev node. Edit `/etc/idker.conf` in the staged Linux rootfs to set `IDKER_FBDEV=/dev/fb0` and the verified `IDKER_TOUCHDEV=/dev/input/eventX` when automatic/default paths are not suitable. It supports common 16-bit and 32-bit fbdev modes and up to 16 multitouch slots. The default iOS display geometry is `1080x2340@386`, configurable with `IDKER_PANEL_GEOMETRY`.
 
 This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It requires a framebuffer accessible in the standalone Linux environment. The GPU renderer still needs to be separated from Android's `AHardwareBuffer`/SurfaceFlinger layer. Build outputs are written under `out/`; downloaded source trees are kept under `work/`. No script flashes a device.
 
