@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "xiaomi-umi",
+  "device": {
+    "vendor": "Xiaomi",
+    "model": "Mi 10",
+    "codename": "umi",
+    "board_ids": []
+  },
+  "soc": {
+    "vendor": "Qualcomm",
+    "platform": "SM8250",
+    "cpu": "Snapdragon 865",
+    "gpu": "Adreno 650"
+  },
+  "kernel": {
+    "source": "https://github.com/MiCode/Xiaomi_Kernel_OpenSource",
+    "ref": "umi-q-oss",
+    "commit": "db67ca6001320efc1f945c270635434fc403a9d4",
+    "version": "4.19.81",
+    "defconfig": "vendor/umi_user_defconfig",
+    "config_fragments": [
+      "device/umi/idker.fragment"
+    ],
+    "patches": [
+      "patches/umi/0001-arm64-hwconf-strict-prototype.patch",
+      "patches/umi/0002-block-vs-block-client-ida-return.patch"
+    ],
+    "toolchain": "aarch64-linux-gnu"
+  },
+  "boot": {
+    "status": "unknown",
+    "header_version": null,
+    "partitions": {},
+    "avb": null,
+    "methods": ["android-hosted"],
+    "verified_return_to_android": false
+  },
+  "hardware": {
+    "display": {
+      "candidate_backend": "drm-fbdev",
+      "runtime_nodes_observed": ["/dev/dri/card0"],
+      "standalone_scanout_verified": false
+    },
+    "gpu": {
+      "driver_nodes_observed": ["/dev/kgsl-3d0", "/dev/dri/card0"],
+      "standalone_vulkan_verified": false
+    },
+    "touch": {
+      "input_nodes_observed": ["/dev/input/event0"],
+      "touchscreen_event_mapping_verified": false
+    },
+    "audio": {
+      "nodes_observed": ["/dev/snd"],
+      "standalone_playback_verified": false
+    },
+    "power": {
+      "battery_thermal_suspend_adapters_verified": false
+    },
+    "storage": {
+      "android_userdata_fbe": true,
+      "standalone_data_unlock_verified": false,
+      "recommended_free_space_gib": 50
+    }
+  },
+  "validation": {
+    "level": "runtime-probed",
+    "notes": [
+      "User-provided runtime probe: AArch64, LSE present, no PAC flags reported, Linux 4.19.157-perf-g5a5080920c2e, 7613 MiB RAM.",
+      "Runtime nodes observed: KGSL, DRM card0, input event0 and /dev/snd.",
+      "The running Android kernel is a capability observation only; the standalone target kernel is built separately from the pinned UMI 4.19.81 source.",
+      "The probe could not read /proc/config.gz, so CONFIG_DEVTMPFS was not confirmed.",
+      "The probe reported 5.0 GiB free on the filesystem containing /data; investigate the unusual mountpoint before allocating guest storage.",
+      "No boot image, partition layout, AVB state, kexec capability or reverse boot path has been verified."
+    ],
+    "last_verified": "2026-12-26"
+  }
+}
