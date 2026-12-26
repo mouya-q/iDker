@@ -34,7 +34,7 @@ class RootModuleProbe {
         }
 
         return try {
-            if (!process.waitFor(12, TimeUnit.SECONDS)) {
+            if (!process.waitFor(60, TimeUnit.SECONDS)) {
                 process.destroyForcibly()
                 return RootProbeResult.Failure("Root 探测超时，已终止只读探测进程。")
             }
