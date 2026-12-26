@@ -14,9 +14,11 @@ The top-level `arch/arm64/configs/umi_user_defconfig` is only a small wrapper. U
 
 ## Initial observations
 
-The pinned vendor defconfig already enables `CONFIG_SECCOMP`, `CONFIG_INPUT_EVDEV`, `CONFIG_UNIX`, `CONFIG_TMPFS`, `CONFIG_FS_ENCRYPTION`, `CONFIG_SND` and `CONFIG_QCOM_KGSL`. The iDker fragment explicitly enables `CONFIG_SECCOMP_FILTER` and initramfs/devtmpfs support needed by a standalone Linux userspace.
+The pinned vendor defconfig enables `CONFIG_ARCH_KONA=y`, `CONFIG_DRM=y`, `CONFIG_SECCOMP=y`, `CONFIG_INPUT_EVDEV=y`, `CONFIG_UNIX=y`, `CONFIG_TMPFS=y`, `CONFIG_FS_ENCRYPTION=y`, `CONFIG_SND=y` and `CONFIG_QCOM_KGSL=y`.
 
-The same defconfig has `CONFIG_DRM=y`, but `CONFIG_DRM_MSM` is disabled. It enables Qualcomm KGSL, but this alone does not provide a DRM/KMS display pipeline. Do not assume that an Android SurfaceFlinger/Hardware Composer display path is available after Android userspace is removed. Probe the actual device nodes and sysfs interfaces before implementing the display backend.
+The plain defconfig text contains `# CONFIG_DRM_MSM is not set`, but this is not the entire Xiaomi build configuration. `techpack/display/Makefile` detects `CONFIG_ARCH_KONA` and imports `techpack/display/config/konadisp.conf` plus `konadispconf.h`, which enable the Kona DRM/SDE/DSI build options. The iDker fragment additionally enables `CONFIG_DRM_FBDEV_EMULATION=y`, `CONFIG_SECCOMP_FILTER` and initramfs/devtmpfs support. This is intended to expose the panel through the DRM fbdev compatibility layer without Android SurfaceFlinger/HWC.
+
+The framebuffer path remains a runtime dependency, not a proven result. Confirm that the standalone boot exposes `/dev/fb0` or `/dev/graphics/fb0`, inspect pixel format and dimensions, and test scanout before relying on `idker-fb-panel`. KGSL being enabled does not by itself provide a usable Metal/Vulkan host renderer.
 
 ## Device checks still required
 
