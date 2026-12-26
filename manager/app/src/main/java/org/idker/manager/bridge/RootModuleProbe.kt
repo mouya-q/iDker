@@ -1,6 +1,5 @@
 package org.idker.manager.bridge
 
-import java.io.File
 import java.util.concurrent.TimeUnit
 
 data class RootProbeReport(val fields: Map<String, String>) {
