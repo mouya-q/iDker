@@ -17,7 +17,7 @@ remain in msm_vidc_debug.c and provide the linkable symbols.
 diff --git a/techpack/video/msm/vidc/msm_vidc_debug.h b/techpack/video/msm/vidc/msm_vidc_debug.h
 --- a/techpack/video/msm/vidc/msm_vidc_debug.h
 +++ b/techpack/video/msm/vidc/msm_vidc_debug.h
-@@ -176,9 +176,9 @@
+@@ -176,6 +176,6 @@
  void update_log_ctxt(u32 sid, u32 session_type, u32 fourcc);
 -inline char *get_codec_name(u32 sid);
 -inline void put_sid(u32 sid);
