@@ -26,7 +26,7 @@ The current `initramfs/init` deliberately stops at a rescue shell unless an expl
 - Run `ikernel --panel-port 27042 --panel 1080x2340@386 /sbin/launchd`; the Linux panel helper connects to its localhost panel link and writes frames to fbdev.
 - Validate launchd, frame output and touch input before adding audio and GPU integration.
 
-Storage decryption is a gate: an ordinary Android FBE userdata partition is not made readable by enabling `CONFIG_FS_ENCRYPTION` alone.
+The current initramfs is still a rescue-console prototype and the output rootfs is only a staging tree; a complete minimal Linux distribution/init process must be assembled before this path can boot. Storage decryption is a separate gate: an ordinary Android FBE userdata partition is not made readable by enabling `CONFIG_FS_ENCRYPTION` alone.
 
 ## Stage 3 — Phone I/O
 
