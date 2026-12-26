@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "xiaomi-umi",
+  "id": "umi",
   "device": {
     "vendor": "Xiaomi",
     "model": "Mi 10",
