@@ -10,6 +10,8 @@ KERNEL_SRC="${KERNEL_SRC:-$ROOT/work/kernel-umi}"
 OUT="${KERNEL_OUT:-$ROOT/out/kernel-umi}"
 JOBS="${JOBS:-$(nproc)}"
 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"
+KERNEL_CC="${CC:-${CROSS_COMPILE}gcc}"
+KERNEL_LD="${LD:-${CROSS_COMPILE}ld}"
 FRAGMENT="$ROOT/device/umi/idker.fragment"
 
 if [ ! -f "$KERNEL_SRC/Makefile" ]; then
@@ -23,16 +25,20 @@ if [ "$actual_version" != "$KERNEL_VERSION" ]; then
   exit 1
 fi
 
-command -v "${CROSS_COMPILE}gcc" >/dev/null || {
-  printf 'Missing cross compiler: %sgcc\n' "$CROSS_COMPILE" >&2
+command -v "$KERNEL_CC" >/dev/null || {
+  printf 'Missing kernel compiler: %s\n' "$KERNEL_CC" >&2
+  exit 1
+}
+command -v "$KERNEL_LD" >/dev/null || {
+  printf 'Missing kernel linker: %s\n' "$KERNEL_LD" >&2
   exit 1
 }
 
 mkdir -p "$OUT"
-make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" "$KERNEL_DEFCONFIG"
+make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KERNEL_CC" LD="$KERNEL_LD" "$KERNEL_DEFCONFIG"
 "$KERNEL_SRC/scripts/kconfig/merge_config.sh" -m -O "$OUT" "$OUT/.config" "$FRAGMENT"
-make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
-make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" Image.gz-dtb
+make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KERNEL_CC" LD="$KERNEL_LD" olddefconfig
+make -C "$KERNEL_SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KERNEL_CC" LD="$KERNEL_LD" -j"$JOBS" Image.gz-dtb
 
 IMAGE="$OUT/arch/arm64/boot/Image.gz-dtb"
 if [ ! -s "$IMAGE" ]; then
