@@ -1,5 +1,7 @@
 # Bring-up plan
 
+The product is multi-device. UMI is the first reference profile used to validate common interfaces; this plan must not turn UMI-specific assumptions into shared core behavior. See [multi-device-architecture.md](multi-device-architecture.md).
+
 ## Stage 0 — Source and toolchain validation
 
 - Fetch the pinned Xiaomi UMI kernel and iDroid revisions.
