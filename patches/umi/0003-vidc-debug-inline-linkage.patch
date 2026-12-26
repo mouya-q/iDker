@@ -1,29 +1,36 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] vidc: make debug helpers callable across translation units
-
 SPDX-License-Identifier: GPL-2.0-only
 
 The vendor header declares these out-of-line helpers as inline. On this
-kernel, inline expands to always_inline, but their bodies live only in
+kernel, inline expands to always_inline, but the bodies live only in
 msm_vidc_debug.c. Callers in other translation units cannot inline them.
 
-Keep the declarations as ordinary external functions. The definitions
-remain in msm_vidc_debug.c and provide the linkable symbols.
+Make the declarations and the two inline definitions ordinary external
+functions so every caller uses the single implementation in the debug
+object file.
 
 ---
+ techpack/video/msm/vidc/msm_vidc_debug.c | 4 ++--
  techpack/video/msm/vidc/msm_vidc_debug.h | 6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+ 2 files changed, 5 insertions(+), 5 deletions(-)
 
 diff --git a/techpack/video/msm/vidc/msm_vidc_debug.h b/techpack/video/msm/vidc/msm_vidc_debug.h
 --- a/techpack/video/msm/vidc/msm_vidc_debug.h
 +++ b/techpack/video/msm/vidc/msm_vidc_debug.h
-@@ -176,6 +176,6 @@
- void update_log_ctxt(u32 sid, u32 session_type, u32 fourcc);
+@@ -179,3 +179,3 @@
 -inline char *get_codec_name(u32 sid);
 -inline void put_sid(u32 sid);
 -inline bool is_print_allowed(u32 sid, u32 level);
 +char *get_codec_name(u32 sid);
 +void put_sid(u32 sid);
 +bool is_print_allowed(u32 sid, u32 level);
- 
- static inline char *get_debug_level_str(int level)
+diff --git a/techpack/video/msm/vidc/msm_vidc_debug.c b/techpack/video/msm/vidc/msm_vidc_debug.c
+--- a/techpack/video/msm/vidc/msm_vidc_debug.c
++++ b/techpack/video/msm/vidc/msm_vidc_debug.c
+@@ -704,1 +704,1 @@
+-inline char *get_codec_name(u32 sid)
++char *get_codec_name(u32 sid)
+@@ -718,1 +718,1 @@
+-inline bool is_print_allowed(u32 sid, u32 level)
++bool is_print_allowed(u32 sid, u32 level)
