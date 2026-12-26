@@ -407,7 +407,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "[iDker-fb] display power: %s\n", a ? "on" : "off");
       } else if (magic == IDFB || magic == IDCB) {
         uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
-        if (!a || !b || size > MAX_FRAME_BYTES) {
+        if ((magic == IDFB && (!a || !b)) || size > MAX_FRAME_BYTES) {
           fprintf(stderr, "[iDker-fb] invalid image dimensions %ux%u\n", a, b);
           break;
         }
@@ -440,7 +440,8 @@ int main(int argc, char **argv) {
           fprintf(stderr, "[iDker-fb] unexpected panel message 0x%08x\n", magic);
           break;
         }
-      }    }
+      }
+    }
     if (nfds == 2 && (fds[1].revents & POLLIN)) {
       if (process_input(socket_fd, &touch) < 0) break;
     }
