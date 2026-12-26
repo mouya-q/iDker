@@ -13,9 +13,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Check shell syntax
         run: |
-          bash -n scripts/*.sh
-          sh -n scripts/check-runtime.sh initramfs/init
+          for script in scripts/*.sh; do bash -n "$script"; done
+          sh -n scripts/check-runtime.sh
+          sh -n initramfs/init
+          sh -n rootfs/sbin/idker-init
       - name: Lint shell scripts
         run: |
-          shellcheck scripts/*.sh
-          shellcheck scripts/check-runtime.sh initramfs/init
+          shellcheck scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
