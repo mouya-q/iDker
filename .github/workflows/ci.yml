@@ -23,10 +23,25 @@ jobs:
           sh -n rootfs/sbin/idker-init
           python3 -m py_compile scripts/validate-profiles.py
           python3 scripts/validate-profiles.py
+          for script in root/modules/idker/*.sh; do sh -n "$script"; done
+          sh -n root/modules/idker/bin/idker-rootctl
+          bash -n scripts/build-root-module.sh
       - name: Lint shell scripts
         run: |
           shellcheck -x scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
+          shellcheck root/modules/idker/*.sh root/modules/idker/bin/idker-rootctl
           bash -n scripts/install-ios-root.sh
+      - name: Package and verify root integration module
+        run: |
+          bash scripts/build-root-module.sh
+          STAGE="$(mktemp -d)"
+          unzip -q out/root-module/idker-root-module.zip -d "$STAGE"
+          test -x "$STAGE/service.sh"
+          test -x "$STAGE/action.sh"
+          test -x "$STAGE/bin/idker-rootctl"
+          test -f "$STAGE/module.prop"
+          test -f "$STAGE/skip_mount"
+          rm -rf "$STAGE"
       - name: Compile framebuffer adapter
         run: cc -std=c11 -Wall -Wextra -Werror -O2 -fsyntax-only host/fb-panel.c
 
