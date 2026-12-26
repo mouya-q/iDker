@@ -3,7 +3,11 @@
 set -eu
 
 IKERNEL="${IKERNEL:-/usr/local/bin/ikernel}"
+FB_PANEL="${FB_PANEL:-/usr/local/bin/idker-fb-panel}"
 IDROID_ROOT="${IDROID_ROOT:-/var/lib/idroid/root}"
+PANEL_PORT="${IDKER_PANEL_PORT:-27042}"
+PANEL_GEOMETRY="${IDKER_PANEL_GEOMETRY:-1080x2340@386}"
+PANEL_PID=
 
 if [ ! -x "$IKERNEL" ]; then
   echo "[iDker] missing native Linux ikernel: $IKERNEL" >&2
@@ -15,5 +19,28 @@ if [ ! -f "$IDROID_ROOT/.system-volume" ] || [ ! -f "$IDROID_ROOT/private/var/.d
   exec /bin/sh
 fi
 
-echo "[iDker] starting iDroid launchd in headless mode"
-exec "$IKERNEL" --root "$IDROID_ROOT" --panel-port 0 /sbin/launchd
+if [ -x "$FB_PANEL" ]; then
+  echo "[iDker] starting Linux framebuffer panel adapter"
+  "$FB_PANEL" --port "$PANEL_PORT" >/var/log/idker-fb-panel.log 2>&1 &
+  PANEL_PID=$!
+else
+  echo "[iDker] framebuffer adapter missing; starting iDroid headless" >&2
+  PANEL_PORT=0
+fi
+
+echo "[iDker] starting iDroid launchd (panel=$PANEL_PORT, geometry=$PANEL_GEOMETRY)"
+"$IKERNEL" --root "$IDROID_ROOT" --panel-port "$PANEL_PORT" \
+  --panel "$PANEL_GEOMETRY" /sbin/launchd &
+IKERNEL_PID=$!
+
+set +e
+wait "$IKERNEL_PID"
+STATUS=$?
+set -e
+
+if [ -n "$PANEL_PID" ]; then
+  kill "$PANEL_PID" 2>/dev/null
+  wait "$PANEL_PID" 2>/dev/null
+fi
+
+exit "$STATUS"
