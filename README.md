@@ -36,6 +36,20 @@ gradle --no-daemon -p manager assembleDebug
 
 The debug APK is produced under `manager/app/build/outputs/apk/debug/`. This first build only reads app-visible device information and matches the bundled device profiles. It does not request root, patch images, write partitions or reboot.
 
+## Android Root Integration module
+
+The shared Magisk/KernelSU module contains a read-only Android boot-environment probe. It does not patch the running kernel, rewrite boot images or change partitions.
+
+Build the module archive on Ubuntu/Debian:
+
+```sh
+bash scripts/build-root-module.sh
+```
+
+Install `out/root-module/idker-root-module.zip` through the installed Magisk or KernelSU manager. Install the Android Manager APK separately. In the Manager's Maintenance tab, choose **读取 Root 启动信息** and explicitly grant the requested `su` permission. The helper only reads device properties, boot/AVB state, kexec flags, kernel config where exposed, and well-known by-name partition symlinks.
+
+The module writes a small provider marker under `/data/adb/idker`; its probe command is read-only. It does not write to `boot`, `init_boot`, `vendor_boot`, `vbmeta`, `dtbo`, `super` or `userdata`. Boot image modification and reboot-to-iDker controls are not implemented.
+
 ## Quick start
 
 On Ubuntu/Debian, install the build tools and an AArch64 cross toolchain. The firmware-preparation tool uses CGO and must link against the AArch64 zlib library:
