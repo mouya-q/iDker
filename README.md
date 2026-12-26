@@ -52,13 +52,15 @@ Build the UMI kernel:
 CROSS_COMPILE=aarch64-linux-gnu- ./scripts/build-kernel.sh
 ```
 
-Build iDroid's Linux `ikernel` host:
+Build iDroid's Linux `ikernel` host and stage it into a Linux root filesystem:
 
 ```sh
 ./scripts/build-ikernel.sh
+ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
+BUSYBOX=/path/to/busybox ./scripts/build-initramfs.sh
 ```
 
-Build outputs are written under `out/`; downloaded source trees are kept under `work/`. Neither script flashes a device.
+The initramfs currently provides a rescue console. A prepared Linux root filesystem can use `/sbin/idker-init` to start iDroid's `launchd` headlessly (`--panel-port 0`) for service bring-up; it does not yet provide a phone display. Build outputs are written under `out/`; downloaded source trees are kept under `work/`. Neither script flashes a device.
 
 ## Safety
 
