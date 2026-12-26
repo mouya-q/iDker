@@ -29,17 +29,23 @@ struct framebuffer {
   struct fb_var_screeninfo var;
 };
 
-struct touch_input {
-  int fd;
-  int slot;
+#define MAX_TOUCHES 16
+
+struct touch_contact {
   int active;
   int dirty;
   int phase;
+  int x;
+  int y;
+};
+
+struct touch_input {
+  int fd;
+  int slot;
   int use_mt;
   struct input_absinfo xabs;
   struct input_absinfo yabs;
-  int x;
-  int y;
+  struct touch_contact contacts[MAX_TOUCHES];
 };
 
 static uint32_t get32(const uint8_t *p) {
@@ -128,6 +134,16 @@ static int framebuffer_open(struct framebuffer *fb, const char *requested) {
   }
   fb->length = fb->fix.smem_len;
   if (!fb->length) fb->length = (size_t)fb->fix.line_length * fb->var.yres_virtual;
+  const uint64_t last_byte =
+      (uint64_t)(fb->var.yoffset + fb->var.yres - 1u) * fb->fix.line_length +
+      (uint64_t)(fb->var.xoffset + fb->var.xres) * (fb->var.bits_per_pixel / 8u);
+  if (last_byte > fb->length) {
+    fprintf(stderr, "[iDker-fb] framebuffer mode exceeds mapped memory (%llu > %zu)\n",
+            (unsigned long long)last_byte, fb->length);
+    close(fb->fd);
+    fb->fd = -1;
+    return -1;
+  }
   fb->memory = mmap(NULL, fb->length, PROT_READ | PROT_WRITE, MAP_SHARED, fb->fd, 0);
   if (fb->memory == MAP_FAILED) {
     fprintf(stderr, "[iDker-fb] framebuffer mmap failed: %s\n", strerror(errno));
@@ -178,20 +194,26 @@ static void render(struct framebuffer *fb, uint32_t width, uint32_t height,
 }
 
 static int connect_panel(int port) {
-  int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
-  if (fd < 0) return -1;
   struct sockaddr_in address;
   memset(&address, 0, sizeof(address));
   address.sin_family = AF_INET;
   address.sin_port = htons((uint16_t)port);
   address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  if (connect(fd, (struct sockaddr *)&address, sizeof(address)) < 0) {
-    fprintf(stderr, "[iDker-fb] connect to 127.0.0.1:%d failed: %s\n",
-            port, strerror(errno));
+
+  for (int attempt = 0; attempt < 30; ++attempt) {
+    int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    if (connect(fd, (struct sockaddr *)&address, sizeof(address)) == 0) return fd;
+    int error = errno;
     close(fd);
-    return -1;
+    if (attempt == 29) {
+      fprintf(stderr, "[iDker-fb] connect to 127.0.0.1:%d failed: %s\n",
+              port, strerror(error));
+      return -1;
+    }
+    sleep(1);
   }
-  return fd;
+  return -1;
 }
 
 static float normalize(int value, struct input_absinfo abs) {
@@ -205,6 +227,7 @@ static float normalize(int value, struct input_absinfo abs) {
 static int touch_open(struct touch_input *touch, const char *path) {
   memset(touch, 0, sizeof(*touch));
   touch->fd = -1;
+  touch->slot = 0;
   if (!path || !*path) return 0;
 
   touch->fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
@@ -230,13 +253,14 @@ static int touch_open(struct touch_input *touch, const char *path) {
   return 0;
 }
 
-static int send_touch(int socket_fd, struct touch_input *touch) {
+static int send_touch(int socket_fd, struct touch_input *touch, int slot) {
+  struct touch_contact *contact = &touch->contacts[slot];
   uint8_t packet[20] = {0};
   put32(packet, IDTC);
-  put32(packet + 4, (uint32_t)touch->slot);
-  put32(packet + 8, (uint32_t)touch->phase);
-  float x = normalize(touch->x, touch->xabs);
-  float y = normalize(touch->y, touch->yabs);
+  put32(packet + 4, (uint32_t)slot);
+  put32(packet + 8, (uint32_t)contact->phase);
+  float x = normalize(contact->x, touch->xabs);
+  float y = normalize(contact->y, touch->yabs);
   memcpy(packet + 12, &x, sizeof(x));
   memcpy(packet + 16, &y, sizeof(y));
   return write_full(socket_fd, packet, sizeof(packet));
@@ -256,40 +280,56 @@ static int process_input(int socket_fd, struct touch_input *touch) {
     if (event->type == EV_ABS) {
       if (touch->use_mt && event->code == ABS_MT_SLOT) {
         touch->slot = event->value;
+        if (touch->slot < 0 || touch->slot >= MAX_TOUCHES) touch->slot = -1;
       } else if (touch->use_mt && event->code == ABS_MT_TRACKING_ID) {
+        if (touch->slot < 0) continue;
+        struct touch_contact *contact = &touch->contacts[touch->slot];
         if (event->value >= 0) {
-          touch->active = 1;
-          touch->phase = 0;
-          touch->dirty = 1;
-        } else if (touch->active) {
-          touch->active = 0;
-          touch->phase = 2;
-          touch->dirty = 1;
+          contact->active = 1;
+          contact->phase = 0;
+          contact->dirty = 1;
+        } else if (contact->active) {
+          contact->active = 0;
+          contact->phase = 2;
+          contact->dirty = 1;
         }
-      } else if ((touch->use_mt && event->code == ABS_MT_POSITION_X) ||
-                 (!touch->use_mt && event->code == ABS_X)) {
-        touch->x = event->value;
-        if (touch->active && touch->phase != 0) touch->phase = 1;
-        touch->dirty = touch->active;
-      } else if ((touch->use_mt && event->code == ABS_MT_POSITION_Y) ||
-                 (!touch->use_mt && event->code == ABS_Y)) {
-        touch->y = event->value;
-        if (touch->active && touch->phase != 0) touch->phase = 1;
-        touch->dirty = touch->active;
+      } else if (touch->use_mt && event->code == ABS_MT_POSITION_X) {
+        if (touch->slot < 0) continue;
+        struct touch_contact *contact = &touch->contacts[touch->slot];
+        contact->x = event->value;
+        if (contact->active) contact->dirty = 1;
+      } else if (touch->use_mt && event->code == ABS_MT_POSITION_Y) {
+        if (touch->slot < 0) continue;
+        struct touch_contact *contact = &touch->contacts[touch->slot];
+        contact->y = event->value;
+        if (contact->active) contact->dirty = 1;
+      } else if (!touch->use_mt && event->code == ABS_X) {
+        struct touch_contact *contact = &touch->contacts[0];
+        contact->x = event->value;
+        if (contact->active) contact->dirty = 1;
+      } else if (!touch->use_mt && event->code == ABS_Y) {
+        struct touch_contact *contact = &touch->contacts[0];
+        contact->y = event->value;
+        if (contact->active) contact->dirty = 1;
       }
     } else if (!touch->use_mt && event->type == EV_KEY && event->code == BTN_TOUCH) {
+      struct touch_contact *contact = &touch->contacts[0];
       if (event->value) {
-        touch->active = 1;
-        touch->phase = 0;
-      } else if (touch->active) {
-        touch->active = 0;
-        touch->phase = 2;
+        contact->active = 1;
+        contact->phase = 0;
+      } else if (contact->active) {
+        contact->active = 0;
+        contact->phase = 2;
       }
-      touch->dirty = 1;
-    } else if (event->type == EV_SYN && event->code == SYN_REPORT && touch->dirty) {
-      if (send_touch(socket_fd, touch) < 0) return -1;
-      touch->dirty = 0;
-      if (touch->active) touch->phase = 1;
+      contact->dirty = 1;
+    } else if (event->type == EV_SYN && event->code == SYN_REPORT) {
+      for (int slot = 0; slot < MAX_TOUCHES; ++slot) {
+        struct touch_contact *contact = &touch->contacts[slot];
+        if (!contact->dirty) continue;
+        if (send_touch(socket_fd, touch, slot) < 0) return -1;
+        contact->dirty = 0;
+        if (contact->active) contact->phase = 1;
+      }
     }
   }
   return 0;
