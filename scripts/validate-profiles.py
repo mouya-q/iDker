@@ -63,10 +63,17 @@ def validate_profile(path: Path) -> None:
     if not isinstance(kernel.get("config_fragments", []), list):
         raise ValueError(f"{path.name}: kernel.config_fragments must be an array")
 
-    for field in ("defconfig",):
-        candidate = ROOT / "device" / "umi" / kernel[field]
-        if profile["id"] == "xiaomi-umi" and not candidate.is_file():
-            raise ValueError(f"{path.name}: missing referenced defconfig {candidate.relative_to(ROOT)}")
+    if profile["id"] == "xiaomi-umi":
+        source_manifest = ROOT / "device" / "umi" / "sources.env"
+        manifest = {}
+        for line in source_manifest.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                key, value = line.split("=", 1)
+                manifest[key.strip()] = value.strip()
+        if manifest.get("KERNEL_COMMIT") != kernel["commit"]:
+            raise ValueError(f"{path.name}: kernel.commit differs from sources.env")
+        if manifest.get("KERNEL_DEFCONFIG") != kernel["defconfig"]:
+            raise ValueError(f"{path.name}: kernel.defconfig differs from sources.env")
 
     for field in ("config_fragments", "patches"):
         for item in kernel.get(field, []):
