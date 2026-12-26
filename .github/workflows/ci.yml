@@ -46,9 +46,29 @@ jobs:
       - name: Cross-compile fbdev/evdev panel adapter
         run: CC=aarch64-linux-gnu-gcc ./scripts/build-fb-panel.sh
       - name: Build native host fwprep
-        run: IDROID_SRC="$PWD/work/iDroid" ./scripts/build-fwprep.sh
+        run: IDROID_SRC="$PWD/work/iDroid" bash ./scripts/build-fwprep.sh
       - name: Verify binaries
         run: |
           file out/ikernel-linux/ikernel
           file out/fb-panel/idker-fb-panel
           file out/fwprep/fwprep
+
+  umi-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kernel build dependencies
+        run: sudo apt-get update && sudo apt-get install -y bc bison flex libssl-dev libelf-dev libncurses-dev device-tree-compiler python3 dwarves gcc-aarch64-linux-gnu
+      - name: Fetch pinned Xiaomi UMI kernel
+        run: |
+          . device/umi/sources.env
+          mkdir -p work/kernel-umi
+          git -C work/kernel-umi init
+          git -C work/kernel-umi remote add origin "$KERNEL_REPO"
+          git -C work/kernel-umi fetch --depth=1 origin "$KERNEL_COMMIT"
+          git -C work/kernel-umi checkout --detach FETCH_HEAD
+      - name: Build Xiaomi Mi 10 kernel
+        run: CROSS_COMPILE=aarch64-linux-gnu- JOBS=2 ./scripts/build-kernel.sh
+      - name: Verify kernel image
+        run: file out/kernel-umi/arch/arm64/boot/Image.gz-dtb
