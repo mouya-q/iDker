@@ -27,6 +27,9 @@ install -D -m 0755 "$FWPREP_OUT/fwprep" "$ROOTFS_DIR/usr/local/bin/fwprep"
 install -D -m 0755 "$FB_PANEL_OUT/idker-fb-panel" "$ROOTFS_DIR/usr/local/bin/idker-fb-panel"
 install -D -m 0755 "$ROOT/rootfs/sbin/idker-init" "$ROOTFS_DIR/sbin/idker-init"
 install -D -m 0755 "$ROOT/scripts/install-ios-root.sh" "$ROOTFS_DIR/usr/local/sbin/idker-install-ios-root"
+if [ ! -f "$ROOTFS_DIR/etc/idker.conf" ]; then
+  install -D -m 0644 "$ROOT/rootfs/etc/idker.conf" "$ROOTFS_DIR/etc/idker.conf"
+fi
 mkdir -p "$ROOTFS_DIR/var/log" "$ROOTFS_DIR/var/lib/idroid/root"
 mkdir -p "$ROOTFS_DIR/var/lib/idroid/root"
 
