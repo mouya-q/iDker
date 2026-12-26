@@ -86,7 +86,7 @@ class SuPrivilegedBridge : PrivilegedBridge {
     override suspend fun setNextBootTarget(target: BootTarget): BridgeResult<Unit> =
         BridgeResult.Failure(
             "NOT_READY",
-            "Boot target selection is disabled until this device has a verified boot backend and return-to-Android path."
+            "Boot target ${target.name} is disabled until this device has a verified boot backend and return-to-Android path."
         )
 
     override suspend fun cancelNextBootTarget(): BridgeResult<Unit> =
