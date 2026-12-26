@@ -13,19 +13,26 @@ if [ -z "$BUSYBOX" ] || [ ! -x "$BUSYBOX" ]; then
 fi
 command -v cpio >/dev/null || { echo "cpio is required." >&2; exit 1; }
 command -v gzip >/dev/null || { echo "gzip is required." >&2; exit 1; }
+command -v file >/dev/null || { echo "file is required." >&2; exit 1; }
+
+BUSYBOX_TYPE="$(file -Lb "$BUSYBOX")"
+case "$BUSYBOX_TYPE" in
+  *"ARM aarch64"*"statically linked"*) ;;
+  *)
+    printf 'BusyBox must be a statically linked AArch64 ELF; got: %s\n' "$BUSYBOX_TYPE" >&2
+    exit 1
+    ;;
+esac
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE"/{bin,sbin,dev,proc,sys,run,newroot}
 install -m 0755 "$BUSYBOX" "$STAGE/bin/busybox"
 install -m 0755 "$ROOT/initramfs/init" "$STAGE/init"
 
-for applet in sh cat mkdir sleep mount umount switch_root uname; do
-  if ! "$BUSYBOX" --list | grep -qx "$applet"; then
-    printf 'BusyBox is missing required applet: %s\n' "$applet" >&2
-    exit 1
-  fi
-done
-for applet in sh cat mkdir sleep mount umount; do
+# Do not execute the target AArch64 BusyBox on the build host.
+# Ensure this BusyBox configuration includes every applet listed below;
+# verify them on the target with /bin/busybox --list before boot.
+for applet in sh cat mkdir sleep mount umount uname; do
   ln -sf busybox "$STAGE/bin/$applet"
 done
 ln -sf ../bin/busybox "$STAGE/sbin/switch_root"
