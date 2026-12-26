@@ -21,12 +21,7 @@ if [ "$HOST_ARCH" != "aarch64" ] && [ "$HOST_ARCH" != "arm64" ]; then
     echo "Install g++-aarch64-linux-gnu or build on an AArch64 Linux host." >&2
     exit 1
   }
-  CMAKE_ARGS+=(
-    -DCMAKE_SYSTEM_NAME=Linux
-    -DCMAKE_SYSTEM_PROCESSOR=aarch64
-    -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++
-    -DCMAKE_ASM_COMPILER=aarch64-linux-gnu-gcc
-  )
+  CMAKE_ARGS+=(-DCMAKE_TOOLCHAIN_FILE="$ROOT/cmake/aarch64-linux-gnu.cmake")
 fi
 
 cmake -S "$IDROID_SRC" -B "$OUT" -G "$CMAKE_GENERATOR" \
