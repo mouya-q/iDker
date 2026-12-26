@@ -4,7 +4,7 @@ Multi-device Android-to-iOS boot and device-integration framework. iDker combine
 
 The intended experience is to configure iDker in Android, select iOS, reboot into a standalone Linux host, and let iDroid's existing `ikernel` start iOS user space. Returning to Android is a reverse boot hand-off. iDker does not implement XNU or boot Apple's kernel directly.
 
-iDker has two runtime paths: an Android-hosted compatibility mode (the upstream iDroid model, without reboot) and a standalone dual-boot mode (the current native Linux bring-up). The Xiaomi Mi 10 is the first reference device, not the product's only target.
+The architecture defines two runtime paths: an Android-hosted compatibility mode based on upstream iDroid, and a standalone dual-boot mode using a separate Linux host. The standalone host bring-up is the current development focus. The Android Manager does not yet launch the Android-hosted iDroid runtime. The Xiaomi Mi 10 is the first reference device, not the product's only target.
 
 ## Device baseline
 
@@ -22,7 +22,7 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI. The Android Manager now has an initial Kotlin/Compose read-only dashboard, runtime device probe and local profile matching under manager/. The typed privileged bridge, provider adapters and actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree; no physical device has booted iDker yet.
+This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI in earlier runs. The current CI workflow also builds the Android Manager; the newest run is still queued, so this commit's complete validation is pending. The Android Manager now has an initial Kotlin/Compose read-only dashboard, runtime device probe and local profile matching under manager/. The typed privileged bridge, provider adapters and actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree; no physical device has booted iDker yet.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
 
