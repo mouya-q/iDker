@@ -404,6 +404,10 @@ int main(int argc, char **argv) {
       uint32_t a = get32(header + 4);
       uint32_t b = get32(header + 8);
       if (magic == IDPW) {
+        int blank = a ? FB_BLANK_UNBLANK : FB_BLANK_POWERDOWN;
+        if (ioctl(fb.fd, FBIOBLANK, blank) < 0 && errno != EINVAL && errno != ENOTTY) {
+          fprintf(stderr, "[iDker-fb] framebuffer blank control failed: %s\n", strerror(errno));
+        }
         fprintf(stderr, "[iDker-fb] display power: %s\n", a ? "on" : "off");
       } else if (magic == IDFB || magic == IDCB) {
         uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
