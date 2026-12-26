@@ -1,0 +1,81 @@
+#!/system/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -u
+
+fail() {
+  printf 'ERROR\t%s\n' "$1"
+  exit 1
+}
+
+[ "$(id -u 2>/dev/null)" = "0" ] || fail "root privileges are required"
+
+if [ "${1:-}" != "probe" ] || [ "$#" -ne 1 ]; then
+  fail "supported command: probe"
+fi
+
+property() {
+  getprop "$1" 2>/dev/null || true
+}
+
+emit() {
+  printf '%s\t%s\n' "$1" "${2:-}"
+}
+
+provider=unknown
+if [ -r /data/adb/idker/provider ]; then
+  provider="$(sed -n 's/^provider=//p' /data/adb/idker/provider 2>/dev/null | head -n 1)"
+  [ -n "$provider" ] || provider=unknown
+fi
+
+kexec_disabled=unknown
+if [ -r /proc/sys/kernel/kexec_load_disabled ]; then
+  kexec_disabled="$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null || echo unknown)"
+fi
+
+config_source=unavailable
+seccomp_filter=unknown
+devtmpfs=unknown
+if [ -r /proc/config.gz ] && command -v zcat >/dev/null 2>&1; then
+  config_source=/proc/config.gz
+  config="$(zcat /proc/config.gz 2>/dev/null || true)"
+  case "$config" in *"CONFIG_SECCOMP_FILTER=y"*) seccomp_filter=yes ;; *) seccomp_filter=no ;; esac
+  case "$config" in *"CONFIG_DEVTMPFS=y"*) devtmpfs=yes ;; *) devtmpfs=no ;; esac
+elif [ -r /proc/filesystems ] && grep -qw devtmpfs /proc/filesystems; then
+  devtmpfs=registered_config_unknown
+fi
+
+emit IDKER_ROOTCTL 1
+emit provider "$provider"
+emit uid "$(id -u 2>/dev/null)"
+emit manufacturer "$(property ro.product.manufacturer)"
+emit model "$(property ro.product.model)"
+emit device "$(property ro.product.device)"
+emit product "$(property ro.product.name)"
+emit board "$(property ro.product.board)"
+emit android_release "$(property ro.build.version.release)"
+emit build_fingerprint "$(property ro.build.fingerprint)"
+emit kernel_release "$(uname -r 2>/dev/null)"
+emit boot_slot_suffix "$(property ro.boot.slot_suffix)"
+emit bootloader_locked "$(property ro.boot.flash.locked)"
+emit verified_boot_state "$(property ro.boot.verifiedbootstate)"
+emit vbmeta_device_state "$(property ro.boot.vbmeta.device_state)"
+emit kexec_load_disabled "$kexec_disabled"
+emit seccomp_filter "$seccomp_filter"
+emit devtmpfs "$devtmpfs"
+emit kernel_config_source "$config_source"
+
+# Only inspect well-known by-name symlinks. Never open or write a block device.
+for key in boot init_boot vendor_boot recovery vbmeta vbmeta_system dtbo super userdata; do
+  found=
+  for base in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name; do
+    path="$base/$key"
+    if [ -e "$path" ] || [ -L "$path" ]; then
+      target="$(readlink -f "$path" 2>/dev/null || readlink "$path" 2>/dev/null || echo unknown)"
+      found="$target"
+      break
+    fi
+  done
+  emit "partition_$key" "$found"
+done
+
+exit 0
