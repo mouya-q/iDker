@@ -1,8 +1,10 @@
 # iDker
 
-Native Linux boot environment for running [iDroid](https://github.com/tiann/iDroid) on the Xiaomi Mi 10 (UMI), using Xiaomi's published UMI kernel sources.
+Multi-device Android-to-iOS boot and device-integration framework. iDker combines an Android management app, a privileged boot integration layer, per-device kernel/boot profiles and a Linux host that starts [iDroid](https://github.com/tiann/iDroid).
 
-The target is a phone that boots a minimal Linux userspace and starts iDroid directly, without starting Android Framework, Zygote, SystemUI or an Android launcher. iDker does not implement XNU; it adapts the Linux host and device interfaces needed by iDroid's existing `ikernel`.
+The intended experience is to configure iDker in Android, select iOS, reboot into a standalone Linux host, and let iDroid's existing `ikernel` start iOS user space. Returning to Android is a reverse boot hand-off. iDker does not implement XNU or boot Apple's kernel directly.
+
+iDker has two runtime paths: an Android-hosted compatibility mode (the upstream iDroid model, without reboot) and a standalone dual-boot mode (the current native Linux bring-up). The Xiaomi Mi 10 is the first reference device, not the product's only target.
 
 ## Device baseline
 
@@ -20,7 +22,7 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The native Linux `ikernel` and fbdev/evdev panel client have passed AArch64 cross-build CI. `fwprep` is now built for Linux/AArch64; IPSW preparation is designed to run on the UMI after the standalone Linux rootfs boots. The UMI kernel has not yet been built or boot-tested on the phone; a successful kernel build alone would not be a bootable phone image.
+This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI. The full UMI kernel build is still being validated against the vendor tree; no physical device has booted iDker yet. The Android Manager and privileged boot controller are planned components and have not been implemented.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
 
@@ -97,7 +99,7 @@ This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It re
 
 ## Architecture and tasks
 
-See [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
+Read [docs/multi-device-architecture.md](docs/multi-device-architecture.md) first for the product architecture and device expansion strategy. The UMI standalone bring-up details are in [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
 
 ## Licensing
 
