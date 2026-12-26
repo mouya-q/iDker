@@ -26,7 +26,7 @@ for binary in "$IKERNEL" "$FWPREP"; do
   fi
 done
 
-DEST="$ROOTFS_DIR/root"
+DEST="$ROOTFS_DIR/var/lib/idroid/root"
 if [ -e "$DEST" ]; then
   echo "Refusing to overwrite an existing iDroid root: $DEST" >&2
   echo "Move it aside deliberately before starting a fresh install." >&2
