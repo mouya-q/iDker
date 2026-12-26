@@ -42,7 +42,7 @@ iDker pins upstream iDroid and first builds `ikernel` for AArch64 Linux. This is
 | Storage | UFS, ext4/f2fs and file-based encryption | Implement a pre-Android data-unlock path or use a separate unencrypted test volume |
 | GPU | Qualcomm KGSL enabled; DRM MSM disabled in vendor defconfig | Probe KGSL userspace ABI; separate render backend from Android buffer presentation |
 | Display | No confirmed DRM/KMS path in the published config | Determine whether a usable fbdev/MDSS node exists; implement fbdev first only if validated |
-| Touch | input evdev enabled | Map touchscreen events to the iDroid panel/input protocol |
+| Touch | input evdev enabled | `host/fb-panel.c` maps up to 16 evdev MT slots (or single-touch ABS axes) to iDroid `IDTC` records |
 | Audio | ALSA SoC stack enabled | Add an ALSA host backend and validate the active codec/route |
 | Sensors / power | Android vendor services normally mediate these | Expose only interfaces proven to work without Android services |
 
@@ -54,6 +54,12 @@ The current iDroid GPU path renders Metal through Vulkan, but its phone display 
 2. a Linux presentation backend (DRM/KMS, fbdev, or a remote panel) that accepts the rendered frames.
 
 KGSL availability does not imply that a scanout-capable KMS device exists. Do not enable `CONFIG_DRM_MSM` blindly: the published UMI vendor defconfig explicitly disables it, and display bring-up must follow the actual panel/MDSS driver stack.
+
+## First display/input adapter
+
+`host/fb-panel.c` connects to iDroid's existing localhost panel link (TCP port 27042 by default). It consumes `IDFB` RGBA frames and scales them into a mapped fbdev node, then forwards Linux evdev touch contacts as `IDTC` records. This avoids changing iDroid's guest-side display protocol.
+
+The first implementation supports 16/32-bit framebuffer pixel formats and up to 16 Linux multitouch slots. It has not yet been run on the UMI display controller; fbdev access, orientation, pixel bitfields, timing and permissions must be verified on hardware. It does not provide hardware composition or Vulkan acceleration.
 
 ## Storage boundary
 
