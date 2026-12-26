@@ -18,7 +18,9 @@
 
 #define IDFB 0x42464449u
 #define IDPW 0x57504449u
+#define IDCB 0x42434449u
 #define IDTC 0x43544449u
+#define IDCX 0x58434449u
 #define MAX_FRAME_BYTES (64u * 1024u * 1024u)
 
 struct framebuffer {
@@ -89,6 +91,17 @@ static int write_full(int fd, const void *buffer, size_t length) {
   }
   return 0;
 }
+static int discard_full(int fd, size_t length) {
+  uint8_t buffer[4096];
+  while (length) {
+    size_t chunk = length < sizeof(buffer) ? length : sizeof(buffer);
+    int result = read_full(fd, buffer, chunk);
+    if (result <= 0) return result;
+    length -= chunk;
+  }
+  return 1;
+}
+
 
 static uint32_t channel(uint8_t value, struct fb_bitfield field) {
   if (!field.length) return 0;
@@ -392,11 +405,16 @@ int main(int argc, char **argv) {
       uint32_t b = get32(header + 8);
       if (magic == IDPW) {
         fprintf(stderr, "[iDker-fb] display power: %s\n", a ? "on" : "off");
-      } else if (magic == IDFB) {
+      } else if (magic == IDFB || magic == IDCB) {
         uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
         if (!a || !b || size > MAX_FRAME_BYTES) {
-          fprintf(stderr, "[iDker-fb] invalid frame dimensions %ux%u\n", a, b);
+          fprintf(stderr, "[iDker-fb] invalid image dimensions %ux%u\n", a, b);
           break;
+        }
+        if (magic == IDCB) {
+          got = discard_full(socket_fd, (size_t)size);
+          if (got <= 0) break;
+          continue;
         }
         uint8_t *pixels = malloc((size_t)size);
         if (!pixels) {
@@ -407,10 +425,14 @@ int main(int argc, char **argv) {
         if (got > 0) render(&fb, a, b, pixels);
         free(pixels);
         if (got <= 0) break;
+      } else if (magic == IDCX) {
+        uint8_t color_matrix[9 * sizeof(float)];
+        got = read_full(socket_fd, color_matrix, sizeof(color_matrix));
+        if (got <= 0) break;
       } else {
         const uint8_t *tag = header;
-        int known_optional = tag[0] == 'I';
-        for (int i = 1; i < 4 && known_optional; ++i) {
+        int known_optional = tag[0] == 'I' && tag[1] == 'D';
+        for (int i = 2; i < 4 && known_optional; ++i) {
           known_optional = (tag[i] >= 'A' && tag[i] <= 'Z') ||
                            (tag[i] >= '0' && tag[i] <= '9');
         }
@@ -418,8 +440,7 @@ int main(int argc, char **argv) {
           fprintf(stderr, "[iDker-fb] unexpected panel message 0x%08x\n", magic);
           break;
         }
-      }
-    }
+      }    }
     if (nfds == 2 && (fds[1].revents & POLLIN)) {
       if (process_input(socket_fd, &touch) < 0) break;
     }
