@@ -13,7 +13,9 @@ mount -t devpts devpts /dev/pts 2>/dev/null || true
 
 ROOT_DEV=
 ROOT_FS=auto
-for arg in $(cat /proc/cmdline 2>/dev/null); do
+# shellcheck disable=SC2046
+set -- $(cat /proc/cmdline 2>/dev/null || true)
+for arg do
   case "$arg" in
     idker.root=*) ROOT_DEV=${arg#idker.root=};;
     idker.rootfstype=*) ROOT_FS=${arg#idker.rootfstype=};;
