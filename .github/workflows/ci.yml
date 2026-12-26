@@ -20,7 +20,7 @@ jobs:
       - name: Lint shell scripts
         run: |
           shellcheck -x scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
-          sh -n scripts/install-ios-root.sh
+          bash -n scripts/install-ios-root.sh
       - name: Compile framebuffer adapter
         run: cc -std=c11 -Wall -Wextra -Werror -O2 -fsyntax-only host/fb-panel.c
 
@@ -46,7 +46,7 @@ jobs:
       - name: Cross-compile fbdev/evdev panel adapter
         run: CC=aarch64-linux-gnu-gcc ./scripts/build-fb-panel.sh
       - name: Build native host fwprep
-        run: IDROID_SRC="$PWD/work/iDroid" bash ./scripts/build-fwprep.sh
+        run: IDROID_SRC="$PWD/work/iDroid" CC=aarch64-linux-gnu-gcc bash ./scripts/build-fwprep.sh
       - name: Verify binaries
         run: |
           file out/ikernel-linux/ikernel
