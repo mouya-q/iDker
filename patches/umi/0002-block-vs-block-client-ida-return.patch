@@ -1,6 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] block: fix virtual block client ID allocation
-
 SPDX-License-Identifier: GPL-2.0-only
 
 ida_alloc_range() returns the allocated ID (or a negative error). The
@@ -17,14 +16,15 @@ INT_MAX.
 diff --git a/drivers/block/vs_block_client.c b/drivers/block/vs_block_client.c
 --- a/drivers/block/vs_block_client.c
 +++ b/drivers/block/vs_block_client.c
-@@ -423,9 +423,8 @@
+@@ -424,19 +424,18 @@
  static int vs_block_client_get_blkdev_id(struct block_client *client)
  {
 -	int id;
  	int ret;
  
  retry:
-@@ -432,10 +431,10 @@
+ 	ret = ida_pre_get(&vs_block_ida, GFP_KERNEL);
+ 	if (ret == 0)
  		return -ENOMEM;
  
  	mutex_lock(&vs_block_ida_lock);
