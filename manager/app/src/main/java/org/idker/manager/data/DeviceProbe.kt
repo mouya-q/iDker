@@ -44,6 +44,15 @@ class DeviceProbe(context: Context) {
             if (features.isNotEmpty() && "atomics" !in features) {
                 add("CPU 未报告 ARM LSE（atomics）特性，需进一步确认 iDroid 兼容性。")
             }
+            if ("paca" in features || "pacg" in features) {
+                add("CPU 报告了 PAC 特性；4.19 内核需要相应 PAC key-control 回移植，否则应使用满足要求的更新内核。")
+            }
+            if (totalMemoryKiB != null && totalMemoryKiB < 6L * 1024L * 1024L) {
+                add("设备内存低于 iDroid 当前文档列出的 6 GiB 最低基线。")
+            }
+            if (freeStorageGiB != null && freeStorageGiB < 50.0) {
+                add("Android data 可用空间低于建议的 50 GiB；这不是独立 Linux guest 存储空间的验证。")
+            }
             if (nodes.none { it.present && (it.path == "/dev/fb0" || it.path == "/dev/dri/card0") }) {
                 add("未发现已知显示节点；这不等价于确认设备没有显示能力。")
             }
