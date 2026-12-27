@@ -21,6 +21,14 @@
 #define IDCB 0x42434449u
 #define IDTC 0x43544449u
 #define IDCX 0x58434449u
+#define IDCP 0x50434449u
+#define IDTS 0x53544449u
+#define IDSR 0x52534449u
+#define IDKL 0x4c4b4449u
+#define IDGE 0x45474449u
+#define IDGC 0x43474449u
+#define IDGV 0x56474449u
+#define IDGL 0x4c474449u
 #define MAX_FRAME_BYTES (64u * 1024u * 1024u)
 
 struct framebuffer {
@@ -436,23 +444,19 @@ int main(int argc, char **argv) {
         uint8_t color_matrix[9 * sizeof(float)];
         got = read_full(socket_fd, color_matrix, sizeof(color_matrix));
         if (got <= 0) break;
+      } else if (magic == IDCP || magic == IDTS || magic == IDSR ||
+                 magic == IDKL || magic == IDGE || magic == IDGC ||
+                 magic == IDGV || magic == IDGL) {
+        /* Known HostLink header-only events; all records have a 16-byte header. */
+        continue;
       } else {
         /*
-         * HostLink records unknown to this client have a 16-byte header.
-         * The protocol's link-magic form is 'I' followed by three
-         * uppercase letters or digits; do not require the second byte
-         * to be 'D', since later iDroid versions may add other records.
+         * Do not guess payload lengths for unknown records. A future message
+         * may carry data after the 16-byte header, so continuing would
+         * desynchronize the TCP stream.
          */
-        const uint8_t *tag = header;
-        int known_optional = tag[0] == 'I';
-        for (int i = 1; i < 4 && known_optional; ++i) {
-          known_optional = (tag[i] >= 'A' && tag[i] <= 'Z') ||
-                           (tag[i] >= '0' && tag[i] <= '9');
-        }
-        if (!known_optional) {
-          fprintf(stderr, "[iDker-fb] unexpected panel message 0x%08x\n", magic);
-          break;
-        }
+        fprintf(stderr, "[iDker-fb] unsupported HostLink message 0x%08x\n", magic);
+        break;
       }
     }
     if (nfds == 2 && (fds[1].revents & POLLIN)) {
