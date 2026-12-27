@@ -22,7 +22,7 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI in earlier runs. The current CI workflow also builds the Android Manager; the newest run is still queued, so this commit's complete validation is pending. The Android Manager now has an initial Kotlin/Compose read-only dashboard, runtime device probe and local profile matching under manager/. The typed privileged bridge, provider adapters and actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree; no physical device has booted iDker yet.
+This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI in earlier runs. The current CI workflow also builds the Android Manager; the newest run is still queued, so this commit's complete validation is pending. The Android Manager now has an initial Kotlin/Compose read-only dashboard, runtime device probe and local profile matching under manager/. The typed privileged bridge, provider adapters and actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree, including a vendor-specific fbdev helper linkage patch; no physical device has booted iDker yet.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
 
@@ -96,6 +96,8 @@ Stage the host binaries and target-side IPSW installer into the Linux rootfs sta
 ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
 BUSYBOX=/path/to/busybox-arm64-static ./scripts/build-initramfs.sh
 ```
+
+The Android Manager and Root module builds are included in CI; successful runs publish the APK and module ZIP as downloadable workflow artifacts. The UMI kernel job publishes an `Image.gz-dtb` build artifact when successful. None of these artifacts is a flashable boot image.
 
 The initramfs packager requires a **statically linked AArch64 BusyBox**. Its configuration must include `sh`, `cat`, `mkdir`, `sleep`, `mount`, `umount`, `uname` and `switch_root`; verify these with `busybox --list` on an AArch64 target, not on the x86 build host.
 
