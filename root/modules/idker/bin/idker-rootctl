@@ -16,6 +16,7 @@ fi
 ROOTCTL_DIR="${0%/*}"
 [ "$ROOTCTL_DIR" = "$0" ] && ROOTCTL_DIR=.
 [ -r "$ROOTCTL_DIR/image-header.sh" ] || fail "image header helper is missing"
+# shellcheck source=root/modules/idker/bin/image-header.sh
 . "$ROOTCTL_DIR/image-header.sh"
 
 property() {
