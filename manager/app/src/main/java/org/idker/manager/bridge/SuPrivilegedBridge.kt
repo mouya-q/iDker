@@ -27,8 +27,10 @@ class SuPrivilegedBridge : PrivilegedBridge {
             "kernelsu" -> RootProvider.KERNELSU
             else -> RootProvider.UNKNOWN
         }
-        val kexecState = when (report.value("kexec_load_disabled")) {
-            "1" -> CapabilityState.UNAVAILABLE
+        val kexecState = when {
+            report.value("kexec_load_disabled") == "1" -> CapabilityState.UNAVAILABLE
+            report.value("kexec_load_disabled") == "0" && report.value("kexec_config") == "yes" ->
+                CapabilityState.CANDIDATE
             else -> CapabilityState.UNKNOWN
         }
 
