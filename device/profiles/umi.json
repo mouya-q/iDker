@@ -30,12 +30,35 @@
     ],
     "toolchain": "aarch64-linux-gnu"
   },
+  "android_bootstrap": {
+    "status": "unknown",
+    "kernel": {
+      "source": null,
+      "ref": null,
+      "commit": null,
+      "version": null,
+      "defconfig": null,
+      "config_fragments": [],
+      "patches": []
+    },
+    "kexec": {
+      "config": "unknown",
+      "load_disabled": "unknown",
+      "forward_tested": false,
+      "reverse_tested": false
+    },
+    "bootloader": {
+      "status": "unknown",
+      "ramdisk_partition": null,
+      "avb_state": null
+    }
+  },
   "boot": {
     "status": "unknown",
     "header_version": null,
     "partitions": {},
     "avb": null,
-    "methods": ["android-hosted"],
+    "methods": [],
     "verified_return_to_android": false
   },
   "hardware": {
