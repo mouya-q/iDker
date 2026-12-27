@@ -19,7 +19,7 @@ Magisk's boot-image patching is an initramfs/root integration step; it does not 
 
 This is the separate Linux kernel launched by the bootstrap backend. It owns the hardware while Android Framework is stopped and hosts the minimal Linux userspace plus iDroid's native `ikernel`.
 
-The UMI host build is pinned to Xiaomi's public `umi-q-oss` Linux 4.19.81 source. It uses a dedicated config fragment for initramfs, devtmpfs, seccomp and the device interfaces needed by the current Linux host. The host kernel may also need KEXEC if the chosen, tested return-to-Android path uses kexec in the reverse direction. That decision is kept separate from the bootstrap kernel's KEXEC requirement.
+The UMI host build is pinned to Xiaomi's public `umi-q-oss` Linux 4.19.81 source. It uses a dedicated config fragment for initramfs, devtmpfs, seccomp and the device interfaces needed by the current Linux host. The UMI standalone host config disables Android SELinux policy integration; this affects only the independently built host kernel and does not change the Android bootstrap kernel's SELinux configuration. The host kernel may also need KEXEC if the chosen, tested return-to-Android path uses kexec in the reverse direction. That decision is kept separate from the bootstrap kernel's KEXEC requirement.
 
 ## 3. Why Root and KEXEC are separate
 
@@ -36,7 +36,17 @@ The following are different observations:
 
 The Manager reports KEXEC as a *candidate* only when the inspected config says `CONFIG_KEXEC=y` and the runtime disable flag is zero. The app never equates that with a verified boot backend.
 
-## 4. UMI reference status
+## 4. Read-only boot image header inspection
+
+The Root helper resolves only known partition names for the active `ro.boot.slot_suffix`. On an A/B device it does not silently fall back to an unsuffixed partition or inspect the other slot. It opens a resolved block node read-only and reads only the small fields needed for format identification:
+
+- `boot` and `init_boot`: the 8-byte `ANDROID!` magic, header version at byte offset 40, and page size at offset 36 for header versions 0–2. Versions 3–4 use the fixed 4096-byte page size.
+- `vendor_boot`: the 8-byte `VNDRBOOT` magic, header version at offset 8 and page size at offset 12.
+- `vbmeta`: only the 4-byte `AVB0` magic.
+
+No full partition dump is created, and no block device is written. These checks classify image headers only. They do not validate kernel/ramdisk payloads, DTB/DTBO, AVB signatures, descriptors, chained vbmeta, rollback indexes, bootloader acceptance or flashability. In particular, recognizing `AVB0` is not an AVB verification result.
+
+## 5. UMI reference status
 
 The pinned Xiaomi UMI `vendor/umi_user_defconfig` contains `CONFIG_SECCOMP=y` but does not enable `CONFIG_KEXEC`. This is the Android-era vendor baseline, not proof about the kernel currently installed on the phone. The current phone's runtime kernel release is stored only as an observation.
 
@@ -52,7 +62,7 @@ The iDker host kernel build does not change this Android bootstrap limitation. B
 
 A kernel that merely compiles, a Root module that installs, or a Manager APK that builds does not pass these boot gates.
 
-## 5. Profile and release rules
+## 6. Profile and release rules
 
 Every device profile has:
 - `kernel`: the iDker host kernel source, defconfig, patches and toolchain;

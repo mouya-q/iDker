@@ -55,6 +55,7 @@ import kotlinx.coroutines.withContext
 import org.idker.manager.data.DeviceProbe
 import org.idker.manager.data.DeviceSnapshot
 import org.idker.manager.bridge.RootModuleProbe
+import org.idker.manager.bridge.RootProbeReport
 import org.idker.manager.bridge.RootProbeResult
 
 private data class ManagerTab(val title: String, val icon: ImageVector)
@@ -390,6 +391,19 @@ private fun MaintenancePage(data: DeviceSnapshot?, loading: Boolean, error: Stri
                     ValueCard(name.removePrefix("partition_"), target)
                 }
             }
+            Eyebrow("ANDROID IMAGE HEADERS (READ-ONLY)")
+            ValueCard("boot", imageHeaderSummary(report, "boot"))
+            ValueCard("init_boot", imageHeaderSummary(report, "init_boot"))
+            ValueCard("vendor_boot", imageHeaderSummary(report, "vendor_boot"))
+            ValueCard(
+                "vbmeta",
+                report.value("vbmeta_image_status").ifBlank { "未探测" } +
+                    " · " + report.value("vbmeta_image_magic").ifBlank { "magic unavailable" }
+            )
+            InfoPanel(
+                "解析范围",
+                "仅读取活动槽位镜像的格式标记、header version 和 page size。识别 AVB0 只表示发现 VBMeta magic，不代表签名、descriptor、链式信任或 AVB 状态已验证。"
+            )
             InfoPanel(
                 "能力边界",
                 "存在 kexec_load_disabled 节点或分区映射都不能单独证明二阶段内核可启动。必须确认当前内核编译选项、boot image header、DTB/DTBO、AVB 和回退路径。"
@@ -404,6 +418,17 @@ private fun MaintenancePage(data: DeviceSnapshot?, loading: Boolean, error: Stri
         "Root Integration 当前只有只读探测命令。尚未实现内核修补、boot 镜像写入、分区切换或重启操作。"
     )
 }
+
+private fun imageHeaderSummary(report: RootProbeReport, prefix: String): String {
+    val status = report.value(prefix + "_image_status").ifBlank { "未探测" }
+    val version = report.value(prefix + "_image_header_version")
+    val pageSize = report.value(prefix + "_image_page_size")
+    val details = mutableListOf(status)
+    if (version.isNotBlank()) details += "header v" + version
+    if (pageSize.isNotBlank()) details += pageSize + "-byte page"
+    return details.joinToString(" · ")
+}
+
 @Composable
 private fun Eyebrow(text: String) {
     Text(

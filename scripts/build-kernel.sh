@@ -18,6 +18,7 @@ PATCH_FILE="$ROOT/patches/umi/0001-arm64-hwconf-strict-prototype.patch"
 VS_BLOCK_PATCH="$ROOT/patches/umi/0002-block-vs-block-client-ida-return.patch"
 VIDC_PATCH="$ROOT/patches/umi/0003-vidc-debug-inline-linkage.patch"
 FBDEV_PATCH="$ROOT/patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch"
+GSI_PATCH="$ROOT/patches/umi/0005-gsi-genksyms-packed-return.patch"
 HWCONF_FILE="$KERNEL_SRC/arch/arm64/kernel/hwconf_manager.c"
 VS_BLOCK_FILE="$KERNEL_SRC/drivers/block/vs_block_client.c"
 
@@ -78,6 +79,18 @@ if ! grep -Fq 'msm_drm-$(CONFIG_DRM_FBDEV_EMULATION) += msm_fbdev.o' "$FBDEV_MAK
 fi
 if [ ! -s "$FBDEV_SOURCE" ] || ! grep -Fq 'struct drm_fb_helper *msm_fbdev_init' "$FBDEV_SOURCE"; then
   echo "UMI fbdev helper implementation was not staged correctly." >&2
+  exit 1
+fi
+
+GSI_SOURCE="$KERNEL_SRC/drivers/platform/msm/gsi/gsi.c"
+if [ ! -f "$GSI_SOURCE" ]; then
+  echo "UMI GSI driver source is missing: $GSI_SOURCE" >&2
+  exit 1
+fi
+if grep -Fq 'static union __packed gsi_channel_scratch __gsi_update_mhi_channel_scratch' "$GSI_SOURCE"; then
+  patch -d "$KERNEL_SRC" -p1 --forward < "$GSI_PATCH"
+elif ! grep -Fq 'static union gsi_channel_scratch __gsi_update_mhi_channel_scratch' "$GSI_SOURCE"; then
+  echo "UMI GSI genksyms workaround did not match the pinned source." >&2
   exit 1
 fi
 

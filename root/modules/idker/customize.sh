@@ -13,4 +13,5 @@ chmod 0755 \
 chmod 0644 \
   "$MODPATH/module.prop" \
   "$MODPATH/skip_mount" \
-  "$MODPATH/customize.sh"
+  "$MODPATH/customize.sh" \
+  "$MODPATH/bin/image-header.sh"

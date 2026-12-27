@@ -26,7 +26,8 @@
       "patches/umi/0001-arm64-hwconf-strict-prototype.patch",
       "patches/umi/0002-block-vs-block-client-ida-return.patch",
       "patches/umi/0003-vidc-debug-inline-linkage.patch",
-      "patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch"
+      "patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch",
+      "patches/umi/0005-gsi-genksyms-packed-return.patch"
     ],
     "toolchain": "aarch64-linux-gnu"
   },
@@ -96,7 +97,9 @@
       "The running Android kernel is a capability observation only; the standalone target kernel is built separately from the pinned UMI 4.19.81 source.",
       "The probe could not read /proc/config.gz, so CONFIG_DEVTMPFS was not confirmed.",
       "The probe reported 5.0 GiB free on the filesystem containing /data; investigate the unusual mountpoint before allocating guest storage.",
-      "No boot image, partition layout, AVB state, kexec capability or reverse boot path has been verified."
+      "No boot image, partition layout, AVB state, kexec capability or reverse boot path has been verified.",
+      "The standalone UMI host disables Android SELinux policy integration; the running Android bootstrap kernel is not modified by this host-only setting.",
+      "The Root probe reads only active-slot boot image header fields; VBMeta magic recognition is not AVB signature or descriptor verification."
     ],
     "last_verified": "2026-12-26"
   }

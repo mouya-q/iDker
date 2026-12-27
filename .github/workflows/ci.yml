@@ -25,12 +25,13 @@ jobs:
           python3 scripts/validate-profiles.py
           for script in root/modules/idker/*.sh; do sh -n "$script"; done
           sh -n root/modules/idker/bin/idker-rootctl
-          bash -n scripts/build-root-module.sh
+          sh -n root/modules/idker/bin/image-header.sh
+          bash scripts/test-image-header.sh
+          bash -n scripts/install-ios-root.sh
       - name: Lint shell scripts
         run: |
           shellcheck -x scripts/*.sh scripts/check-runtime.sh initramfs/init rootfs/sbin/idker-init
-          shellcheck root/modules/idker/*.sh root/modules/idker/bin/idker-rootctl
-          bash -n scripts/install-ios-root.sh
+          shellcheck root/modules/idker/*.sh root/modules/idker/bin/idker-rootctl root/modules/idker/bin/image-header.sh
       - name: Package and verify root integration module
         run: |
           bash scripts/build-root-module.sh
@@ -39,6 +40,7 @@ jobs:
           test -x "$STAGE/service.sh"
           test -x "$STAGE/action.sh"
           test -x "$STAGE/bin/idker-rootctl"
+          test -f "$STAGE/bin/image-header.sh"
           test -f "$STAGE/customize.sh"
           sh -n "$STAGE/customize.sh"
           test -f "$STAGE/module.prop"

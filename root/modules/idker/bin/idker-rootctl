@@ -13,6 +13,11 @@ if [ "${1:-}" != "probe" ] || [ "$#" -ne 1 ]; then
   fail "supported command: probe"
 fi
 
+ROOTCTL_DIR="${0%/*}"
+[ "$ROOTCTL_DIR" = "$0" ] && ROOTCTL_DIR=.
+[ -r "$ROOTCTL_DIR/image-header.sh" ] || fail "image header helper is missing"
+. "$ROOTCTL_DIR/image-header.sh"
+
 property() {
   getprop "$1" 2>/dev/null || true
 }
@@ -48,6 +53,9 @@ elif [ -r /proc/filesystems ] && grep -qw devtmpfs /proc/filesystems; then
   devtmpfs=registered_config_unknown
 fi
 
+slot_suffix="$(property ro.boot.slot_suffix)"
+case "$slot_suffix" in _a|_b) ;; *) slot_suffix= ;; esac
+
 emit IDKER_ROOTCTL 1
 emit provider "$provider"
 emit uid "$(id -u 2>/dev/null)"
@@ -59,7 +67,7 @@ emit board "$(property ro.product.board)"
 emit android_release "$(property ro.build.version.release)"
 emit build_fingerprint "$(property ro.build.fingerprint)"
 emit kernel_release "$(uname -r 2>/dev/null)"
-emit boot_slot_suffix "$(property ro.boot.slot_suffix)"
+emit boot_slot_suffix "$slot_suffix"
 emit bootloader_locked "$(property ro.boot.flash.locked)"
 emit verified_boot_state "$(property ro.boot.verifiedbootstate)"
 emit vbmeta_device_state "$(property ro.boot.vbmeta.device_state)"
@@ -70,18 +78,67 @@ emit seccomp_filter "$seccomp_filter"
 emit devtmpfs "$devtmpfs"
 emit kernel_config_source "$config_source"
 
-# Only inspect well-known by-name symlinks. Never open or write a block device.
-for key in boot init_boot vendor_boot recovery vbmeta vbmeta_system dtbo super userdata; do
-  found=
+# Resolve only the active slot's known by-name entries. A/B layouts are never
+# silently downgraded to an unsuffixed or inactive-slot partition.
+find_partition() {
+  partition_result=
+  partition_name="$1"
+  if [ -n "$slot_suffix" ]; then
+    candidate_name="${partition_name}${slot_suffix}"
+  else
+    candidate_name="$partition_name"
+  fi
+
   for base in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name; do
-    path="$base/$key"
-    if [ -e "$path" ] || [ -L "$path" ]; then
-      target="$(readlink -f "$path" 2>/dev/null || readlink "$path" 2>/dev/null || echo unknown)"
-      found="$target"
-      break
+    candidate_path="$base/$candidate_name"
+    if [ -e "$candidate_path" ] || [ -L "$candidate_path" ]; then
+      resolved_path="$(readlink -f "$candidate_path" 2>/dev/null || true)"
+      case "$resolved_path" in
+        /dev/block/*) ;;
+        *) continue ;;
+      esac
+      [ -b "$resolved_path" ] || continue
+      partition_result="$resolved_path"
+      return 0
     fi
   done
-  emit "partition_$key" "$found"
+  return 1
+}
+
+# These are path mappings only; no partition is modified.
+for key in boot init_boot vendor_boot recovery vbmeta vbmeta_system dtbo super userdata; do
+  if find_partition "$key"; then
+    emit "partition_$key" "$partition_result"
+  else
+    emit "partition_$key" ""
+  fi
+done
+
+# Read only the magic plus the header fields needed for format classification.
+# The helper is called only after the resolved path passed a block-device check.
+inspect_image() {
+  image_name="$1"
+  if ! find_partition "$image_name"; then
+    emit "${image_name}_image_status" not_found
+    return
+  fi
+
+  image_target="$partition_result"
+  case "$image_name" in
+    boot|init_boot)
+      idker_probe_boot_image "$image_target" "$image_name"
+      ;;
+    vendor_boot)
+      idker_probe_vendor_boot_image "$image_target"
+      ;;
+    vbmeta)
+      idker_probe_vbmeta_image "$image_target"
+      ;;
+  esac
+}
+
+for image_name in boot init_boot vendor_boot vbmeta; do
+  inspect_image "$image_name"
 done
 
 exit 0
