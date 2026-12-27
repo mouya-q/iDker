@@ -68,6 +68,13 @@ A target is not marked as supported until both directions are proven: Android ->
 
 ## Kernel integration model
 
+Every device has two kernel identities in standalone mode:
+
+- The **Android bootstrap kernel** is the kernel currently running under Android. It must be able to hand off to the iDker host using a verified kexec or bootloader backend.
+- The **iDker host kernel** is the separate Linux kernel that starts after hand-off and hosts `ikernel`.
+
+They may come from the same source family, but their config, modules, firmware, ramdisk and boot-chain requirements are not interchangeable. The profile stores them separately. See [android-bootstrap-kernel.md](android-bootstrap-kernel.md).
+
 Do not maintain one universal patched kernel binary. Maintain a common capability contract plus a patch/config stack per kernel source family and device profile.
 
 The common contract covers the capabilities that iDker actually needs, such as ARM64/LSE, seccomp filtering, required process and memory primitives, devtmpfs/initramfs support, and the chosen kexec or bootloader hand-off backend. The exact requirements are derived from the pinned `ikernel` and host implementation, not copied blindly from another phone.
@@ -86,12 +93,12 @@ A profile describes a device, not just a SoC. Two phones using the same Snapdrag
 
 Each profile must record:
 - manufacturer, marketing model, codename, SoC/platform and supported board IDs;
-- kernel source URL, exact commit, base defconfig, config fragment and ordered patch series;
+- iDker host-kernel source URL, exact commit, base defconfig, config fragment and ordered patch series;
 - kernel release, compiler/toolchain and build reproducibility metadata;
 - boot header version, `boot`/`init_boot`/`vendor_boot`/`dtbo`/`vbmeta`/slot layout and AVB state;
 - DTB/DTBO and vendor module/firmware dependencies;
 - display backend and panel geometry, GPU userspace/driver pair, input event mapping, audio route and power/sensor integrations;
-- verified Android -> iDker and iDker -> Android boot methods;
+- Android bootstrap-kernel source/config/build identity, KEXEC and bootloader capability observations;\n- verified Android -> iDker and iDker -> Android boot methods;
 - validation status and known issues.
 
 The shared schema and APIs are device-neutral. The UMI profile is the first reference implementation, not the product's only target.
