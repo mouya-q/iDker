@@ -35,7 +35,7 @@ def validate_profile(path: Path) -> None:
     profile = load_json(path)
     require(
         profile,
-        ("schema_version", "id", "device", "soc", "kernel", "boot", "hardware", "validation"),
+        ("schema_version", "id", "device", "soc", "kernel", "android_bootstrap", "boot", "hardware", "validation"),
         path.name,
     )
     if profile["schema_version"] != 2:
