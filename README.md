@@ -125,7 +125,7 @@ This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It re
 
 ## Architecture and tasks
 
-Read [docs/multi-device-architecture.md](docs/multi-device-architecture.md) for the product architecture and device expansion strategy, [docs/android-manager.md](docs/android-manager.md) for the Android app, and [docs/privileged-bridge.md](docs/privileged-bridge.md) for root-provider/boot-backend separation. UMI standalone bring-up details are in [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
+Read [docs/multi-device-architecture.md](docs/multi-device-architecture.md) for the product architecture and device expansion strategy, [docs/android-manager.md](docs/android-manager.md) for the Android app, [docs/privileged-bridge.md](docs/privileged-bridge.md) for root-provider/boot-backend separation, [docs/android-bootstrap-kernel.md](docs/android-bootstrap-kernel.md) for the two-kernel boot chain, and [docs/hostlink.md](docs/hostlink.md) for the display/touch protocol. UMI standalone bring-up details are in [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
 
 ## Licensing
 
