@@ -14,12 +14,12 @@ The fbdev implementation is derived from the pinned Xiaomi kernel source.
 ---
  techpack/display/msm/Makefile     |  2 ++
  techpack/display/msm/msm_fbdev.c  | 228 ++++++++++++++++++++++
- 2 files changed, 229 insertions(+)
+ 2 files changed, 230 insertions(+)
 
 diff --git a/techpack/display/msm/Makefile b/techpack/display/msm/Makefile
 --- a/techpack/display/msm/Makefile
 +++ b/techpack/display/msm/Makefile
-@@ -115,5 +115,7 @@
+@@ -115,4 +115,6 @@
  	msm_prop.o \
  	msm_notifier.o\
  
