@@ -11,3 +11,12 @@
 *.a
 *.so
 *.log
+
+# Android Manager build outputs
+.gradle/
+**/build/
+local.properties
+
+# Python tooling
+__pycache__/
+*.py[cod]
