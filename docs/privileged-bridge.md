@@ -6,7 +6,7 @@
 2. **Boot integration** — places a small helper in a supported boot ramdisk or early-boot service environment so the manager can communicate with it after Android starts.
 3. **Boot backend** — actually transfers execution from Android to the standalone iDker Linux kernel. Candidates are kexec or a bootloader-selected image/slot. This is a separate device capability.
 
-A root provider does not by itself provide a second-kernel boot path. A module running inside Android cannot replace the kernel that is already executing. For standalone mode, the target Linux kernel must be loaded by a working kexec path or be selected by the device's bootloader.
+A root provider does not by itself provide a second-kernel boot path. iDker distinguishes the Android bootstrap kernel from the separate iDker host kernel; their requirements are specified in [android-bootstrap-kernel.md](android-bootstrap-kernel.md). A module running inside Android cannot replace the kernel that is already executing. For standalone mode, the target Linux kernel must be loaded by a working kexec path or be selected by the device's bootloader.
 
 ## Current upstream integration constraints
 
