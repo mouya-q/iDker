@@ -17,6 +17,7 @@ FRAGMENT="$ROOT/device/umi/idker.fragment"
 PATCH_FILE="$ROOT/patches/umi/0001-arm64-hwconf-strict-prototype.patch"
 VS_BLOCK_PATCH="$ROOT/patches/umi/0002-block-vs-block-client-ida-return.patch"
 VIDC_PATCH="$ROOT/patches/umi/0003-vidc-debug-inline-linkage.patch"
+FBDEV_PATCH="$ROOT/patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch"
 HWCONF_FILE="$KERNEL_SRC/arch/arm64/kernel/hwconf_manager.c"
 VS_BLOCK_FILE="$KERNEL_SRC/drivers/block/vs_block_client.c"
 
@@ -63,6 +64,20 @@ if [ ! -f "$VIDC_HEADER" ]; then
 fi
 if grep -Fq 'inline bool is_print_allowed' "$VIDC_HEADER"; then
   patch -d "$KERNEL_SRC" -p1 --forward < "$VIDC_PATCH"
+fi
+
+FBDEV_MAKEFILE="$KERNEL_SRC/techpack/display/msm/Makefile"
+FBDEV_SOURCE="$KERNEL_SRC/techpack/display/msm/msm_fbdev.c"
+if [ ! -f "$FBDEV_MAKEFILE" ]; then
+  echo "UMI techpack display Makefile is missing: $FBDEV_MAKEFILE" >&2
+  exit 1
+fi
+if ! grep -Fq 'msm_drm-$(CONFIG_DRM_FBDEV_EMULATION) += msm_fbdev.o' "$FBDEV_MAKEFILE"; then
+  patch -d "$KERNEL_SRC" -p1 --forward < "$FBDEV_PATCH"
+fi
+if [ ! -s "$FBDEV_SOURCE" ] || ! grep -Fq 'struct drm_fb_helper *msm_fbdev_init' "$FBDEV_SOURCE"; then
+  echo "UMI fbdev helper implementation was not staged correctly." >&2
+  exit 1
 fi
 
 mkdir -p "$OUT"
