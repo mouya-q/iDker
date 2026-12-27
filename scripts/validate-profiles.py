@@ -38,7 +38,7 @@ def validate_profile(path: Path) -> None:
         ("schema_version", "id", "device", "soc", "kernel", "boot", "hardware", "validation"),
         path.name,
     )
-    if profile["schema_version"] != 1:
+    if profile["schema_version"] != 2:
         raise ValueError(f"{path.name}: unsupported schema_version {profile['schema_version']!r}")
     if profile["id"] != path.stem:
         raise ValueError(f"{path.name}: id must match the filename stem")
@@ -47,6 +47,7 @@ def validate_profile(path: Path) -> None:
         ("device", ("vendor", "model", "codename")),
         ("soc", ("vendor", "platform")),
         ("kernel", ("source", "ref", "commit", "version", "defconfig")),
+        ("android_bootstrap", ("status", "kernel", "kexec", "bootloader")),
         ("boot", ("status",)),
         ("validation", ("level", "notes")),
     ):
