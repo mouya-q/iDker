@@ -72,6 +72,7 @@ if [ ! -f "$FBDEV_MAKEFILE" ]; then
   echo "UMI techpack display Makefile is missing: $FBDEV_MAKEFILE" >&2
   exit 1
 fi
+# shellcheck disable=SC2016
 if ! grep -Fq 'msm_drm-$(CONFIG_DRM_FBDEV_EMULATION) += msm_fbdev.o' "$FBDEV_MAKEFILE"; then
   patch -d "$KERNEL_SRC" -p1 --forward < "$FBDEV_PATCH"
 fi
