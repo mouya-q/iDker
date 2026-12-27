@@ -7,7 +7,7 @@ MODULE_SRC="$ROOT/root/modules/idker"
 OUT_DIR="${ROOT_MODULE_OUT:-$ROOT/out/root-module}"
 ARCHIVE="$OUT_DIR/idker-root-module.zip"
 
-for file in module.prop skip_mount service.sh action.sh uninstall.sh bin/idker-rootctl; do
+for file in module.prop skip_mount customize.sh service.sh action.sh uninstall.sh bin/idker-rootctl; do
   if [ ! -f "$MODULE_SRC/$file" ]; then
     printf 'Missing root module file: %s\n' "$MODULE_SRC/$file" >&2
     exit 1
@@ -23,12 +23,12 @@ mkdir -p "$OUT_DIR"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -R "$MODULE_SRC/." "$STAGE/"
-chmod 0644 "$STAGE/module.prop" "$STAGE/skip_mount"
+chmod 0644 "$STAGE/module.prop" "$STAGE/skip_mount" "$STAGE/customize.sh"
 chmod 0755 "$STAGE/service.sh" "$STAGE/action.sh" "$STAGE/uninstall.sh" "$STAGE/bin/idker-rootctl"
 rm -f "$ARCHIVE"
 (
   cd "$STAGE"
-  zip -X -q -r "$ARCHIVE" module.prop skip_mount service.sh action.sh uninstall.sh bin
+  zip -X -q -r "$ARCHIVE" module.prop skip_mount customize.sh service.sh action.sh uninstall.sh bin
 )
 
 printf 'Root module: %s\n' "$ARCHIVE"
