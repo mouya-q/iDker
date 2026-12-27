@@ -2,7 +2,7 @@
 
 Device profiles are the contract between the device-neutral manager/boot controller and a concrete Android device.
 
-- `../profile.schema.json` defines schema version 1.
+- `../profile.schema.json` defines schema version 2.
 - `umi.json` is the first reference profile. It records the UMI source lock and only the runtime observations currently verified.
 - Boot partition layout, AVB, kexec, standalone display/GPU and reverse boot remain explicitly unknown/unverified until inspected on the physical device.
 
