@@ -22,7 +22,7 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI in earlier runs. The current CI workflow also builds the Android Manager; the newest run is still queued, so this commit's complete validation is pending. The Android Manager now has an initial Kotlin/Compose read-only dashboard, runtime device probe and local profile matching under manager/. The typed privileged bridge, provider adapters and actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree, including a vendor-specific fbdev helper linkage patch; no physical device has booted iDker yet.
+This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI in earlier runs. The current CI workflow also builds the Android Manager; the newest run is still queued, so this commit's complete validation is pending. The Android Manager now has an initial Kotlin/Compose dashboard, runtime device probe, local profile matching and an explicit user-triggered read-only Root probe. A typed privileged bridge and Magisk/KernelSU read-only module adapter are present. Full provider lifecycle management, image preparation and the actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree, including a vendor-specific fbdev helper linkage patch; no physical device has booted iDker yet.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
 
@@ -34,7 +34,7 @@ The current read-only Android Manager is built with JDK 17, Gradle 8.10.2 and An
 gradle --no-daemon -p manager assembleDebug
 ```
 
-The debug APK is produced under `manager/app/build/outputs/apk/debug/`. This first build only reads app-visible device information and matches the bundled device profiles. It does not request root, patch images, write partitions or reboot.
+The debug APK is produced under `manager/app/build/outputs/apk/debug/`. It reads app-visible device information and matches bundled profiles. Root access is requested only when the user taps **读取 Root 启动信息** after installing the optional Root Integration module. That action is read-only; the app does not patch images, write partitions or reboot.
 
 ## Android Root Integration module
 
