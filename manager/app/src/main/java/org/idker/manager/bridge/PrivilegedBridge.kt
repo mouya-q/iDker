@@ -27,6 +27,7 @@ enum class BootTarget {
 
 enum class CapabilityState {
     AVAILABLE,
+    CANDIDATE,
     UNAVAILABLE,
     UNKNOWN,
     BLOCKED_BY_PROFILE
