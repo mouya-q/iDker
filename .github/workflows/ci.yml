@@ -39,6 +39,8 @@ jobs:
           test -x "$STAGE/service.sh"
           test -x "$STAGE/action.sh"
           test -x "$STAGE/bin/idker-rootctl"
+          test -f "$STAGE/customize.sh"
+          sh -n "$STAGE/customize.sh"
           test -f "$STAGE/module.prop"
           test -f "$STAGE/skip_mount"
           rm -rf "$STAGE"
