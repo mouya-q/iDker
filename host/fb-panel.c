@@ -191,6 +191,20 @@ static void render(struct framebuffer *fb, uint32_t width, uint32_t height,
   const uint32_t xoff = fb->var.xoffset;
   const uint32_t yoff = fb->var.yoffset;
 
+  /*
+   * Common 32-bit RGBA fbdev mode: avoid a per-pixel bitfield conversion
+   * when the panel geometry and memory layout already match HostLink.
+   */
+  if (bpp == 4 && width == xres && height == yres && !xoff && !yoff &&
+      fb->fix.line_length == width * 4u &&
+      fb->var.red.offset == 0 && fb->var.red.length == 8 &&
+      fb->var.green.offset == 8 && fb->var.green.length == 8 &&
+      fb->var.blue.offset == 16 && fb->var.blue.length == 8 &&
+      fb->var.transp.offset == 24 && fb->var.transp.length == 8) {
+    memcpy(fb->memory, rgba, (size_t)width * height * 4u);
+    return;
+  }
+
   for (uint32_t y = 0; y < yres; ++y) {
     uint32_t sy = (uint32_t)(((uint64_t)y * height) / yres);
     const uint8_t *src = rgba + (size_t)sy * width * 4u;
