@@ -42,6 +42,12 @@ jobs:
           test -f "$STAGE/module.prop"
           test -f "$STAGE/skip_mount"
           rm -rf "$STAGE"
+      - name: Upload Magisk/KernelSU module
+        uses: actions/upload-artifact@v4
+        with:
+          name: idker-root-module
+          path: out/root-module/idker-root-module.zip
+          if-no-files-found: error
       - name: Compile framebuffer adapter
         run: cc -std=c11 -Wall -Wextra -Werror -O2 -fsyntax-only host/fb-panel.c
 
@@ -61,6 +67,12 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Assemble Android Manager
         run: gradle --no-daemon -p manager assembleDebug
+      - name: Upload Android Manager APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: idker-manager-debug-apk
+          path: manager/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
   native-linux-host:
     runs-on: ubuntu-latest
@@ -113,3 +125,9 @@ jobs:
         run: CROSS_COMPILE=aarch64-linux-gnu- JOBS=2 ./scripts/build-kernel.sh
       - name: Verify kernel image
         run: file out/kernel-umi/arch/arm64/boot/Image.gz-dtb
+      - name: Upload UMI kernel build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: idker-umi-kernel-build
+          path: out/kernel-umi/arch/arm64/boot/Image.gz-dtb
+          if-no-files-found: error
