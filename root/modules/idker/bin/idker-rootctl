@@ -35,11 +35,15 @@ fi
 config_source=unavailable
 seccomp_filter=unknown
 devtmpfs=unknown
+kexec_config=unknown
+kexec_file_config=unknown
 if [ -r /proc/config.gz ] && command -v zcat >/dev/null 2>&1; then
   config_source=/proc/config.gz
   config="$(zcat /proc/config.gz 2>/dev/null || true)"
   case "$config" in *"CONFIG_SECCOMP_FILTER=y"*) seccomp_filter=yes ;; *) seccomp_filter=no ;; esac
   case "$config" in *"CONFIG_DEVTMPFS=y"*) devtmpfs=yes ;; *) devtmpfs=no ;; esac
+  case "$config" in *"CONFIG_KEXEC=y"*) kexec_config=yes ;; *) kexec_config=no ;; esac
+  case "$config" in *"CONFIG_KEXEC_FILE=y"*) kexec_file_config=yes ;; *) kexec_file_config=no ;; esac
 elif [ -r /proc/filesystems ] && grep -qw devtmpfs /proc/filesystems; then
   devtmpfs=registered_config_unknown
 fi
@@ -60,6 +64,8 @@ emit bootloader_locked "$(property ro.boot.flash.locked)"
 emit verified_boot_state "$(property ro.boot.verifiedbootstate)"
 emit vbmeta_device_state "$(property ro.boot.vbmeta.device_state)"
 emit kexec_load_disabled "$kexec_disabled"
+emit kexec_config "$kexec_config"
+emit kexec_file_config "$kexec_file_config"
 emit seccomp_filter "$seccomp_filter"
 emit devtmpfs "$devtmpfs"
 emit kernel_config_source "$config_source"
