@@ -410,11 +410,14 @@ int main(int argc, char **argv) {
         }
         fprintf(stderr, "[iDker-fb] display power: %s\n", a ? "on" : "off");
       } else if (magic == IDFB || magic == IDCB) {
-        uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
-        if ((magic == IDFB && (!a || !b)) || size > MAX_FRAME_BYTES) {
+        /* Check before multiplying: untrusted dimensions must not wrap u64. */
+        const int invalid_frame = magic == IDFB && (!a || !b);
+        const int oversized = b && (uint64_t)a > MAX_FRAME_BYTES / 4ull / (uint64_t)b;
+        if (invalid_frame || oversized) {
           fprintf(stderr, "[iDker-fb] invalid image dimensions %ux%u\n", a, b);
           break;
         }
+        uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
         if (magic == IDCB) {
           got = discard_full(socket_fd, (size_t)size);
           if (got <= 0) break;
