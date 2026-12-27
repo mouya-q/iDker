@@ -368,7 +368,18 @@ private fun MaintenancePage(data: DeviceSnapshot?, loading: Boolean, error: Stri
             ValueCard("Bootloader locked", report.value("bootloader_locked").ifBlank { "unknown" })
             ValueCard("Verified Boot", report.value("verified_boot_state").ifBlank { "unknown" })
             ValueCard("VBMeta state", report.value("vbmeta_device_state").ifBlank { "unknown" })
+            ValueCard("KEXEC config", report.value("kexec_config").ifBlank { "unknown" })
+            ValueCard("KEXEC_FILE config", report.value("kexec_file_config").ifBlank { "unknown" })
             ValueCard("kexec_load_disabled", report.value("kexec_load_disabled").ifBlank { "unknown" })
+            ValueCard(
+                "KEXEC 判断",
+                when {
+                    report.value("kexec_load_disabled") == "1" -> "当前内核禁止 kexec_load"
+                    report.value("kexec_load_disabled") == "0" && report.value("kexec_config") == "yes" ->
+                        "候选能力；尚未验证 DTB、设备停机和双向启动"
+                    else -> "未知；需要匹配的内核配置和引导链验证"
+                }
+            )
             ValueCard("SECCOMP_FILTER", report.value("seccomp_filter").ifBlank { "unknown" })
             ValueCard("DEVTMPFS", report.value("devtmpfs").ifBlank { "unknown" })
             Eyebrow("BOOT PARTITIONS (READ-ONLY)")
