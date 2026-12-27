@@ -24,7 +24,9 @@
     ],
     "patches": [
       "patches/umi/0001-arm64-hwconf-strict-prototype.patch",
-      "patches/umi/0002-block-vs-block-client-ida-return.patch"
+      "patches/umi/0002-block-vs-block-client-ida-return.patch",
+      "patches/umi/0003-vidc-debug-inline-linkage.patch",
+      "patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch"
     ],
     "toolchain": "aarch64-linux-gnu"
   },
