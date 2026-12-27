@@ -31,12 +31,12 @@
     "toolchain": "aarch64-linux-gnu"
   },
   "android_bootstrap": {
-    "status": "unknown",
+    "status": "probed",
     "kernel": {
       "source": null,
       "ref": null,
       "commit": null,
-      "version": null,
+      "version": "4.19.157-perf-g5a5080920c2e",
       "defconfig": null,
       "config_fragments": [],
       "patches": []
