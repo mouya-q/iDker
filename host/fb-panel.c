@@ -21,6 +21,14 @@
 #define IDCB 0x42434449u
 #define IDTC 0x43544449u
 #define IDCX 0x58434449u
+#define IDCP 0x50434449u
+#define IDTS 0x53544449u
+#define IDSR 0x52534449u
+#define IDKL 0x4c4b4449u
+#define IDGE 0x45474449u
+#define IDGC 0x43474449u
+#define IDGV 0x56474449u
+#define IDGL 0x4c474449u
 #define MAX_FRAME_BYTES (64u * 1024u * 1024u)
 
 struct framebuffer {
@@ -182,6 +190,20 @@ static void render(struct framebuffer *fb, uint32_t width, uint32_t height,
   const uint32_t yres = fb->var.yres;
   const uint32_t xoff = fb->var.xoffset;
   const uint32_t yoff = fb->var.yoffset;
+
+  /*
+   * Common 32-bit RGBA fbdev mode: avoid a per-pixel bitfield conversion
+   * when the panel geometry and memory layout already match HostLink.
+   */
+  if (bpp == 4 && width == xres && height == yres && !xoff && !yoff &&
+      fb->fix.line_length == width * 4u &&
+      fb->var.red.offset == 0 && fb->var.red.length == 8 &&
+      fb->var.green.offset == 8 && fb->var.green.length == 8 &&
+      fb->var.blue.offset == 16 && fb->var.blue.length == 8 &&
+      fb->var.transp.offset == 24 && fb->var.transp.length == 8) {
+    memcpy(fb->memory, rgba, (size_t)width * height * 4u);
+    return;
+  }
 
   for (uint32_t y = 0; y < yres; ++y) {
     uint32_t sy = (uint32_t)(((uint64_t)y * height) / yres);
@@ -404,13 +426,20 @@ int main(int argc, char **argv) {
       uint32_t a = get32(header + 4);
       uint32_t b = get32(header + 8);
       if (magic == IDPW) {
+        int blank = a ? FB_BLANK_UNBLANK : FB_BLANK_POWERDOWN;
+        if (ioctl(fb.fd, FBIOBLANK, blank) < 0 && errno != EINVAL && errno != ENOTTY) {
+          fprintf(stderr, "[iDker-fb] framebuffer blank control failed: %s\n", strerror(errno));
+        }
         fprintf(stderr, "[iDker-fb] display power: %s\n", a ? "on" : "off");
       } else if (magic == IDFB || magic == IDCB) {
-        uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
-        if ((magic == IDFB && (!a || !b)) || size > MAX_FRAME_BYTES) {
+        /* Check before multiplying: untrusted dimensions must not wrap u64. */
+        const int invalid_frame = magic == IDFB && (!a || !b);
+        const int oversized = b && (uint64_t)a > MAX_FRAME_BYTES / 4ull / (uint64_t)b;
+        if (invalid_frame || oversized) {
           fprintf(stderr, "[iDker-fb] invalid image dimensions %ux%u\n", a, b);
           break;
         }
+        uint64_t size = (uint64_t)a * (uint64_t)b * 4ull;
         if (magic == IDCB) {
           got = discard_full(socket_fd, (size_t)size);
           if (got <= 0) break;
@@ -429,17 +458,19 @@ int main(int argc, char **argv) {
         uint8_t color_matrix[9 * sizeof(float)];
         got = read_full(socket_fd, color_matrix, sizeof(color_matrix));
         if (got <= 0) break;
+      } else if (magic == IDCP || magic == IDTS || magic == IDSR ||
+                 magic == IDKL || magic == IDGE || magic == IDGC ||
+                 magic == IDGV || magic == IDGL) {
+        /* Known HostLink header-only events; all records have a 16-byte header. */
+        continue;
       } else {
-        const uint8_t *tag = header;
-        int known_optional = tag[0] == 'I' && tag[1] == 'D';
-        for (int i = 2; i < 4 && known_optional; ++i) {
-          known_optional = (tag[i] >= 'A' && tag[i] <= 'Z') ||
-                           (tag[i] >= '0' && tag[i] <= '9');
-        }
-        if (!known_optional) {
-          fprintf(stderr, "[iDker-fb] unexpected panel message 0x%08x\n", magic);
-          break;
-        }
+        /*
+         * Do not guess payload lengths for unknown records. A future message
+         * may carry data after the 16-byte header, so continuing would
+         * desynchronize the TCP stream.
+         */
+        fprintf(stderr, "[iDker-fb] unsupported HostLink message 0x%08x\n", magic);
+        break;
       }
     }
     if (nfds == 2 && (fds[1].revents & POLLIN)) {

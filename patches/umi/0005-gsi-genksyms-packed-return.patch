@@ -1,0 +1,19 @@
+From 6b1f2a3f2e8b4c65f1d0a9b3c2e1d4f7 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] gsi: avoid packed attribute on internal return declaration
+
+The tagged gsi_channel_scratch union is already declared packed in
+include/linux/msm_gsi.h. Repeating the attribute on this internal function's
+return declaration confuses the 4.19 genksyms parser and prevents generation
+of the exported gsi_write_channel_scratch symbol version. Removing this
+redundant use-site attribute does not change the tagged union layout.
+
+---
+ drivers/platform/msm/gsi/gsi.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/platform/msm/gsi/gsi.c b/drivers/platform/msm/gsi/gsi.c
+--- a/drivers/platform/msm/gsi/gsi.c
++++ b/drivers/platform/msm/gsi/gsi.c
+@@ -2587 +2587 @@
+-static union __packed gsi_channel_scratch __gsi_update_mhi_channel_scratch(
++static union gsi_channel_scratch __gsi_update_mhi_channel_scratch(

@@ -1,8 +1,10 @@
 # iDker
 
-Native Linux boot environment for running [iDroid](https://github.com/tiann/iDroid) on the Xiaomi Mi 10 (UMI), using Xiaomi's published UMI kernel sources.
+Multi-device Android-to-iOS boot and device-integration framework. iDker combines an Android management app, a privileged boot integration layer, per-device kernel/boot profiles and a Linux host that starts [iDroid](https://github.com/tiann/iDroid).
 
-The target is a phone that boots a minimal Linux userspace and starts iDroid directly, without starting Android Framework, Zygote, SystemUI or an Android launcher. iDker does not implement XNU; it adapts the Linux host and device interfaces needed by iDroid's existing `ikernel`.
+The intended experience is to configure iDker in Android, select iOS, reboot into a standalone Linux host, and let iDroid's existing `ikernel` start iOS user space. Returning to Android is a reverse boot hand-off. iDker does not implement XNU or boot Apple's kernel directly.
+
+The architecture defines two runtime paths: an Android-hosted compatibility mode based on upstream iDroid, and a standalone dual-boot mode using a separate Linux host. The standalone host bring-up is the current development focus. The Android Manager does not yet launch the Android-hosted iDroid runtime. The Xiaomi Mi 10 is the first reference device, not the product's only target.
 
 ## Device baseline
 
@@ -20,9 +22,33 @@ Source revisions are pinned in `device/umi/sources.env`. The kernel tree is fetc
 
 ## Status
 
-This repository is at bring-up stage. The native Linux `ikernel` and fbdev/evdev panel client have passed AArch64 cross-build CI. `fwprep` is now built for Linux/AArch64; IPSW preparation is designed to run on the UMI after the standalone Linux rootfs boots. The UMI kernel has not yet been built or boot-tested on the phone; a successful kernel build alone would not be a bootable phone image.
+This repository is at bring-up stage. The multi-device architecture is documented, and the UMI reference profile is being used to validate the standalone path. The native Linux `ikernel`, `fwprep` and fbdev/evdev panel client have passed AArch64 cross-build CI in earlier runs. Current CI also builds the Android Manager, validates and packages the Root module, and attempts the UMI kernel build. The latest branch head has not yet completed its full CI matrix. The Android Manager now has an initial Kotlin/Compose dashboard, runtime device probe, local profile matching and an explicit user-triggered read-only Root probe. A typed privileged bridge and Magisk/KernelSU read-only module adapter are present. Full provider lifecycle management, image preparation and the actual boot controller are not implemented yet. The full UMI kernel build is still being validated against the vendor tree, including a vendor-specific fbdev helper linkage patch; no physical device has booted iDker yet.
 
 The remaining device gates are standalone storage, panel scanout, touch mapping, audio, GPU acceleration, power management and firmware loading. Android FBE is not automatically unlocked by the Linux filesystem driver, so the first test must use a separate disposable Linux root/data volume rather than modifying the existing Android userdata partition.
+
+## Android Manager
+
+The current read-only Android Manager is built with JDK 17, Gradle 8.10.2 and Android SDK Platform 35:
+
+```sh
+gradle --no-daemon -p manager assembleDebug
+```
+
+The debug APK is produced under `manager/app/build/outputs/apk/debug/`. It reads app-visible device information and matches bundled profiles. Root access is requested only when the user taps **读取 Root 启动信息** after installing the optional Root Integration module. That action is read-only; the app does not patch images, write partitions or reboot.
+
+## Android Root Integration module
+
+The shared Magisk/KernelSU module contains a read-only Android boot-environment probe. It does not patch the running kernel, rewrite boot images or change partitions.
+
+Build the module archive on Ubuntu/Debian:
+
+```sh
+bash scripts/build-root-module.sh
+```
+
+Install `out/root-module/idker-root-module.zip` through the installed Magisk or KernelSU manager. Install the Android Manager APK separately. In the Manager's Maintenance tab, choose **读取 Root 启动信息** and explicitly grant the requested `su` permission. The helper only reads device properties, boot/AVB state, kexec flags, kernel config where exposed, and well-known by-name partition symlinks.
+
+The module writes a small provider marker under `/data/adb/idker`; its probe command is read-only. It does not write to `boot`, `init_boot`, `vendor_boot`, `vbmeta`, `dtbo`, `super` or `userdata`. Boot image modification and reboot-to-iDker controls are not implemented.
 
 ## Quick start
 
@@ -71,6 +97,8 @@ ROOTFS_DIR="$PWD/out/linux-root" ./scripts/stage-ikernel.sh
 BUSYBOX=/path/to/busybox-arm64-static ./scripts/build-initramfs.sh
 ```
 
+The Android Manager and Root module builds are included in CI; successful runs publish the APK and module ZIP as downloadable workflow artifacts. The UMI kernel job publishes an `Image.gz-dtb` build artifact when successful. None of these artifacts is a flashable boot image.
+
 The initramfs packager requires a **statically linked AArch64 BusyBox**. Its configuration must include `sh`, `cat`, `mkdir`, `sleep`, `mount`, `umount`, `uname` and `switch_root`; verify these with `busybox --list` on an AArch64 target, not on the x86 build host.
 
 The output is not yet a complete bootable Linux distribution. After a minimal AArch64 Linux rootfs is assembled and the phone has booted into it, place a matching iPhone14,7 IPSW on the phone and run:
@@ -97,7 +125,7 @@ This is an initial fbdev backend, not a DRM/KMS or Vulkan GPU integration. It re
 
 ## Architecture and tasks
 
-See [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
+Read [docs/multi-device-architecture.md](docs/multi-device-architecture.md) for the product architecture and device expansion strategy, [docs/android-manager.md](docs/android-manager.md) for the Android app, [docs/privileged-bridge.md](docs/privileged-bridge.md) for root-provider/boot-backend separation, [docs/android-bootstrap-kernel.md](docs/android-bootstrap-kernel.md) for the two-kernel boot chain, and [docs/hostlink.md](docs/hostlink.md) for the display/touch protocol. UMI standalone bring-up details are in [docs/architecture.md](docs/architecture.md), [docs/bringup.md](docs/bringup.md) and [device/umi/README.md](device/umi/README.md).
 
 ## Licensing
 

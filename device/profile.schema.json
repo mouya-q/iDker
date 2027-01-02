@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mouya-q/iDker/blob/main/device/profile.schema.json",
+  "title": "iDker device profile",
+  "type": "object",
+  "required": ["schema_version", "id", "device", "soc", "kernel", "android_bootstrap", "boot", "hardware", "validation"],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "device": {
+      "type": "object",
+      "required": ["vendor", "model", "codename"],
+      "properties": {
+        "vendor": { "type": "string" },
+        "model": { "type": "string" },
+        "codename": { "type": "string" },
+        "board_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "soc": {
+      "type": "object",
+      "required": ["vendor", "platform"],
+      "properties": {
+        "vendor": { "type": "string" },
+        "platform": { "type": "string" },
+        "cpu": { "type": "string" },
+        "gpu": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "kernel": {
+      "type": "object",
+      "required": ["source", "ref", "commit", "version", "defconfig"],
+      "properties": {
+        "source": { "type": "string", "format": "uri" },
+        "ref": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "version": { "type": "string" },
+        "defconfig": { "type": "string" },
+        "config_fragments": { "type": "array", "items": { "type": "string" } },
+        "patches": { "type": "array", "items": { "type": "string" } },
+        "toolchain": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "android_bootstrap": {
+      "type": "object",
+      "required": ["status", "kernel", "kexec", "bootloader"],
+      "properties": {
+        "status": { "enum": ["unknown", "probed", "patched", "boot-tested", "supported"] },
+        "kernel": {
+          "type": "object",
+          "required": ["source", "ref", "commit", "version", "defconfig"],
+          "properties": {
+            "source": { "type": ["string", "null"], "format": "uri" },
+            "ref": { "type": ["string", "null"] },
+            "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+            "version": { "type": ["string", "null"] },
+            "defconfig": { "type": ["string", "null"] },
+            "config_fragments": { "type": "array", "items": { "type": "string" } },
+            "patches": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "kexec": {
+          "type": "object",
+          "required": ["config", "load_disabled", "forward_tested", "reverse_tested"],
+          "properties": {
+            "config": { "enum": ["unknown", "yes", "no"] },
+            "load_disabled": { "enum": ["unknown", "0", "1"] },
+            "forward_tested": { "type": "boolean" },
+            "reverse_tested": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "bootloader": {
+          "type": "object",
+          "required": ["status", "ramdisk_partition", "avb_state"],
+          "properties": {
+            "status": { "enum": ["unknown", "probed", "boot-tested", "supported"] },
+            "ramdisk_partition": { "type": ["string", "null"] },
+            "avb_state": { "type": ["string", "null"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "boot": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["unknown", "probed", "buildable", "boot-tested", "supported"] },
+        "header_version": { "type": ["integer", "null"] },
+        "partitions": { "type": "object", "additionalProperties": { "type": ["string", "null"] } },
+        "avb": { "type": ["string", "null"] },
+        "methods": {
+          "type": "array",
+          "items": { "enum": ["kexec", "bootloader-slot", "bootloader-chainload", "android-hosted"] },
+          "uniqueItems": true
+        },
+        "verified_return_to_android": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "display": { "type": "object" },
+        "gpu": { "type": "object" },
+        "touch": { "type": "object" },
+        "audio": { "type": "object" },
+        "sensors": { "type": "object" },
+        "power": { "type": "object" },
+        "storage": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "validation": {
+      "type": "object",
+      "required": ["level", "notes"],
+      "properties": {
+        "level": { "enum": ["unprobed", "runtime-probed", "build-verified", "boot-tested", "release-supported"] },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "last_verified": { "type": ["string", "null"], "format": "date" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

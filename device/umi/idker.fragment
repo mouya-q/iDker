@@ -1,4 +1,10 @@
 # Linux userspace and iDroid syscall-trap requirements.
+# This is the standalone iDker host kernel, not the Android bootstrap kernel.
+# The host userspace does not consume Android SELinux policy. Disabling this
+# vendor SELinux implementation also avoids the legacy .bss.rtic AArch64 link
+# relocation overflow seen with the generic cross-toolchain. Android SELinux
+# remains enabled or disabled according to the separate Android boot image.
+# CONFIG_SECURITY_SELINUX is not set
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y

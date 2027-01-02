@@ -1,0 +1,6 @@
+id=idker
+name=iDker Boot Integration
+version=0.1.0-dev
+versionCode=1
+author=mouya-q
+description=Read-only iDker boot environment probe and provider marker. Does not patch or write boot images.

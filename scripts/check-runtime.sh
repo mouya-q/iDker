@@ -59,7 +59,23 @@ else
 fi
 
 if command -v df >/dev/null 2>&1; then
-  df -h /data 2>/dev/null || warn "No /data mount visible"
+  DATA_PATH=/data
+  if command -v readlink >/dev/null 2>&1; then
+    DATA_PATH="$(readlink -f /data 2>/dev/null || printf '/data')"
+  fi
+  printf 'Data path resolves to: %s\n' "$DATA_PATH"
+  df -h "$DATA_PATH" 2>/dev/null || warn "No /data mount visible"
+  AVAILABLE_KB="$(df -Pk "$DATA_PATH" 2>/dev/null | awk 'NR == 2 {print $4}')"
+  case "$AVAILABLE_KB" in
+    ''|*[!0-9]*) warn "Could not determine free space for the iDroid root" ;;
+    *)
+      if [ "$AVAILABLE_KB" -ge 52428800 ]; then
+        pass "At least 50 GiB is available for iOS firmware and guest data"
+      else
+        warn "Less than 50 GiB free; upstream iDroid iOS preparation needs about 50 GiB"
+      fi
+      ;;
+  esac
 fi
 
 for node in /dev/kgsl-3d0 /dev/dri/card0 /dev/fb0 /dev/graphics/fb0 /dev/input/event0 /dev/snd; do
@@ -79,7 +95,16 @@ if [ -r /proc/config.gz ] && command -v zcat >/dev/null 2>&1; then
     *) warn "CONFIG_DEVTMPFS not confirmed" ;;
   esac
 else
-  warn "Kernel config is not exposed at /proc/config.gz; inspect the build config"
+  if grep -qw devtmpfs /proc/filesystems 2>/dev/null; then
+    pass "Running kernel registers devtmpfs (the build-time CONFIG_DEVTMPFS value remains unverified)"
+    if command -v mount >/dev/null 2>&1 && mount 2>/dev/null | grep -qE ' on /dev type devtmpfs([[:space:]]|$)'; then
+      pass "devtmpfs is mounted at /dev"
+    else
+      warn "devtmpfs is registered but was not confirmed as mounted at /dev"
+    fi
+  else
+    warn "Kernel config is not exposed and devtmpfs is not listed in /proc/filesystems"
+  fi
 fi
 
 if [ "$ERRORS" -gt 0 ]; then
