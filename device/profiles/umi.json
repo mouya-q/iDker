@@ -27,7 +27,8 @@
       "patches/umi/0002-block-vs-block-client-ida-return.patch",
       "patches/umi/0003-vidc-debug-inline-linkage.patch",
       "patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch",
-      "patches/umi/0005-gsi-genksyms-packed-return.patch"
+      "patches/umi/0005-gsi-genksyms-packed-return.patch",
+      "patches/umi/0006-pfk-inline-stubs-match-ice-prototypes.patch"
     ],
     "toolchain": "aarch64-linux-gnu"
   },

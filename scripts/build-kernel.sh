@@ -19,6 +19,7 @@ VS_BLOCK_PATCH="$ROOT/patches/umi/0002-block-vs-block-client-ida-return.patch"
 VIDC_PATCH="$ROOT/patches/umi/0003-vidc-debug-inline-linkage.patch"
 FBDEV_PATCH="$ROOT/patches/umi/0004-drm-msm-add-techpack-fbdev-helper.patch"
 GSI_PATCH="$ROOT/patches/umi/0005-gsi-genksyms-packed-return.patch"
+PFK_PATCH="$ROOT/patches/umi/0006-pfk-inline-stubs-match-ice-prototypes.patch"
 HWCONF_FILE="$KERNEL_SRC/arch/arm64/kernel/hwconf_manager.c"
 VS_BLOCK_FILE="$KERNEL_SRC/drivers/block/vs_block_client.c"
 
@@ -91,6 +92,18 @@ if grep -Fq 'static union __packed gsi_channel_scratch __gsi_update_mhi_channel_
   patch -d "$KERNEL_SRC" -p1 --forward < "$GSI_PATCH"
 elif ! grep -Fq 'static union gsi_channel_scratch __gsi_update_mhi_channel_scratch' "$GSI_SOURCE"; then
   echo "UMI GSI genksyms workaround did not match the pinned source." >&2
+  exit 1
+fi
+
+PFK_FILE="$KERNEL_SRC/include/linux/pfk.h"
+if [ ! -f "$PFK_FILE" ]; then
+  echo "UMI PFK header is missing: $PFK_FILE" >&2
+  exit 1
+fi
+if grep -Fq 'static inline void pfk_clear_on_reset(void)' "$PFK_FILE"; then
+  patch -d "$KERNEL_SRC" -p1 --forward < "$PFK_PATCH"
+elif ! grep -Fq 'static inline void pfk_clear_on_reset(struct ice_device *ice_dev)' "$PFK_FILE"; then
+  echo "UMI PFK stub prototype workaround did not match the pinned source." >&2
   exit 1
 fi
 

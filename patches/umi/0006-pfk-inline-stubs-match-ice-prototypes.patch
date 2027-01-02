@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] pfk: match the non-PFK inline stubs to the ICE call sites
+SPDX-License-Identifier: GPL-2.0-only
+
+The UMI host kernel build disables Android SELinux policy, which also
+turns off CONFIG_PFK (its Kconfig entry depends on SECURITY_SELINUX).
+drivers/crypto/msm/ice.c then calls the #else stubs of include/linux/pfk.h,
+whose prototypes were left behind at an older vendor revision: they take
+no struct ice_device *ice_dev and two of them have too few parameters.
+GCC with -Werror=incompatible-pointer-types and -Werror rejects the file.
+
+Bring the stubs to the same prototypes as the CONFIG_PFK declarations
+above them. The stubs only return -ENODEV, so behavior is unchanged.
+
+---
+ include/linux/pfk.h | 7 ++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/include/linux/pfk.h b/include/linux/pfk.h
+--- a/include/linux/pfk.h
++++ b/include/linux/pfk.h
+@@ -40,12 +40,14 @@ int pfk_remove(struct ice_device *ice_dev);
+ 
+ #else
+ static inline int pfk_load_key_start(const struct bio *bio,
++	struct ice_device *ice_dev,
+ 	struct ice_crypto_setting *ice_setting, bool *is_pfe, bool async)
+ {
+ 	return -ENODEV;
+ }
+ 
+-static inline int pfk_load_key_end(const struct bio *bio, bool *is_pfe)
++static inline int pfk_load_key_end(const struct bio *bio,
++	struct ice_device *ice_dev, bool *is_pfe)
+ {
+ 	return -ENODEV;
+ }
+@@ -62,7 +64,7 @@ static inline int pfk_fbe_clear_key(const unsigned char *key, size_t key_size,
+ 	return -ENODEV;
+ }
+ 
+-static inline void pfk_clear_on_reset(void)
++static inline void pfk_clear_on_reset(struct ice_device *ice_dev)
+ {}
+ 
+ static inline int pfk_initialize_key_table(struct ice_device *ice_dev)
